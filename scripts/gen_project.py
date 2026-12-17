@@ -263,7 +263,7 @@ def build_pbxproj() -> str:
 
     # --- PBXGroup ----------------------------------------------------------
     def group(gid: str, name: str, children: list[str], path: str | None = None,
-              source_tree: str | None = None) -> None:
+              source_tree: str | None = "<group>") -> None:
         w.add(f"{gid} /* {name} */ = {{", 3)
         w.add("isa = PBXGroup;", 4)
         w.add("children = (", 4)
@@ -272,6 +272,13 @@ def build_pbxproj() -> str:
         w.add(");", 4)
         if path is not None:
             w.add(f"path = {path};", 4)
+        # sourceTree defaults to <group> (project-relative). Omitting it left the
+        # groups without a base, and Xcode resolved every nested path one level
+        # short: actool was handed
+        #   <repo>/ShosFruits/Resources/Assets.xcassets
+        # instead of
+        #   <repo>/ShosFruits/ShosFruits/Resources/Assets.xcassets
+        # which surfaced only as "None of the input catalogs contained ... AppIcon".
         if source_tree is not None:
             w.add(f"sourceTree = {source_tree};", 4)
         w.add("};", 3)
