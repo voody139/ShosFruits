@@ -1,15 +1,24 @@
 name: iOS signed IPA
 
-# Produces a real, installable .ipa. Requires five repository secrets:
+# Produces an installable .ipa from an Apple Development certificate.
 #
-#   BUILD_CERTIFICATE_BASE64   base64 of your .p12 (Apple Development or Distribution)
-#   P12_PASSWORD               password you set when exporting the .p12
-#   PROVISIONING_PROFILE_B64   base64 of the ShosFruits app .mobileprovision
-#   WIDGET_PROFILE_B64         base64 of the ShosFruitsWidget .mobileprovision
-#   KEYCHAIN_PASSWORD          any random string, used for the temp keychain
+# Secrets (all five are required):
+#   BUILD_CERTIFICATE_BASE64   base64 of your .p12
+#   P12_PASSWORD               password you chose when exporting the .p12
+#   PROVISIONING_PROFILE_B64   base64 of the app's .mobileprovision
+#                              (com.shosfruits.app)
+#   WIDGET_PROFILE_B64         base64 of the widget's .mobileprovision
+#                              (com.shosfruits.app.widget) — optional, see below
+#   KEYCHAIN_PASSWORD          any random string, for the throwaway keychain
 #
-# Optionally TEAM_ID as a repository variable (not a secret).
-# README.md → "Signing on GitHub" explains how to produce each value.
+# TEAM_ID is read automatically from the installed profile, so it does not need
+# to be configured. If you want to override it, add a repository variable named
+# TEAM_ID.
+#
+# The widget extension has its own bundle id. If you registered only the app id
+# (the common case for a single-app Apple Development certificate), leave
+# WIDGET_PROFILE_B64 empty: the workflow then generates the project without the
+# extension instead of failing at codesign.
 
 on:
   workflow_dispatch:
@@ -19,11 +28,11 @@ on:
         required: true
         default: development
         type: choice
-        options: [development, ad-hoc, app-store-connect]
-      export_unsigned_on_failure:
-        description: 'Still upload an unsigned .app if signing fails (useful for debugging)'
-        required: false
-        default: true
+        options: [development, ad-hoc]
+      include_widget:
+        description: 'Build the WidgetKit extension too (needs its own profile)'
+        required: true
+        default: false
         type: boolean
 
 concurrency:
@@ -40,24 +49,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Require secrets
+      - name: Check required secrets
         env:
           CERT: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12: ${{ secrets.P12_PASSWORD }}
-          APP_P: ${{ secrets.PROVISIONING_PROFILE_B64 }}
-          WIDGET_P: ${{ secrets.WIDGET_PROFILE_B64 }}
+          PROFILE: ${{ secrets.PROVISIONING_PROFILE_B64 }}
         run: |
           missing=""
           [ -z "$CERT" ]    && missing="$missing BUILD_CERTIFICATE_BASE64"
           [ -z "$P12" ]     && missing="$missing P12_PASSWORD"
-          [ -z "$APP_P" ]   && missing="$missing PROVISIONING_PROFILE_B64"
-          [ -z "$WIDGET_P" ]&& missing="$missing WIDGET_PROFILE_B64"
+          [ -z "$PROFILE" ] && missing="$missing PROVISIONING_PROFILE_B64"
           if [ -n "$missing" ]; then
-            echo "::error::Missing secrets:$missing — see README.md → Signing on GitHub"
-            echo "The 'iOS build (unsigned)' workflow works without any of this."
+            echo "::error::Missing secrets:$missing"
+            echo "See GITHUB_BUILD.md, step 3. The unsigned workflow needs none of this."
             exit 1
           fi
-          echo "All required secrets present."
+          if [ "${{ inputs.include_widget }}" = "true" ] && [ -z "${{ secrets.WIDGET_PROFILE_B64 }}" ]; then
+            echo "::error::include_widget is on but WIDGET_PROFILE_B64 is empty"
+            exit 1
+          fi
+          echo "Secrets look complete."
 
       - name: Import signing identity
         env:
@@ -66,54 +77,98 @@ jobs:
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: |
           set -euo pipefail
-          # A throwaway keychain, deleted with the runner. The certificate never
-          # lands in the repository or in an artifact.
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
-          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          CERT="$RUNNER_TEMP/certificate.p12"
 
-          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERT_PATH"
+          printf '%s' "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERT"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$CERT_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security import "$CERT" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
           security set-key-partition-list -S apple-tool:,apple:,codesign: \
             -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
           security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm -f "$CERT"
 
-          echo "Signing identities visible to the build:"
+          echo "Identities available:"
           security find-identity -v -p codesigning "$KEYCHAIN"
 
-          rm -f "$CERT_PATH"
+          # Fail early and clearly if the .p12 has no private key, which is what
+          # happens when someone exports only the certificate from a web portal.
+          COUNT=$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -c "Apple ")
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::No Apple signing identity in the .p12. Export it from"
+            echo "::error::Keychain Access with its private key (My Certificates),"
+            echo "::error::not from the developer portal 'Certificates' page."
+            exit 1
+          fi
+
           echo "KEYCHAIN_PATH=$KEYCHAIN" >> "$GITHUB_ENV"
 
-      - name: Install provisioning profiles
+      - name: Install the app provisioning profile
         env:
-          PROVISIONING_PROFILE_B64: ${{ secrets.PROVISIONING_PROFILE_B64 }}
-          WIDGET_PROFILE_B64: ${{ secrets.WIDGET_PROFILE_B64 }}
+          PROFILE_B64: ${{ secrets.PROVISIONING_PROFILE_B64 }}
         run: |
           set -euo pipefail
           DEST="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$DEST"
 
-          echo -n "$PROVISIONING_PROFILE_B64" | base64 --decode -o "$RUNNER_TEMP/app.mobileprovision"
-          echo -n "$WIDGET_PROFILE_B64"       | base64 --decode -o "$RUNNER_TEMP/widget.mobileprovision"
+          printf '%s' "$PROFILE_B64" | base64 --decode -o "$RUNNER_TEMP/app.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/app.plist"
 
-          # The decoded plist contains the real UUID; that UUID is the filename
-          # Xcode expects. PlistBuddy lives in /usr/libexec, not on PATH.
-          for key in app widget; do
-            src="$RUNNER_TEMP/$key.mobileprovision"
-            uuid="$(security cms -D -i "$src" > "$RUNNER_TEMP/$key.plist" \
-                    && /usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/$key.plist")"
-            name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/$key.plist")"
-            bundle="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' \
-                      "$RUNNER_TEMP/$key.plist" 2>/dev/null || echo '?')"
-            cp "$src" "$DEST/$uuid.mobileprovision"
-            echo "Installed $key profile '$name' as $uuid"
-            echo "  application-identifier: $bundle"
-          done
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/app.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/app.plist")
+          TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/app.plist")
+          APPID=$(/usr/libexec/PlistBuddy \
+                    -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/app.plist")
+          EXPIRES=$(/usr/libexec/PlistBuddy -c 'Print :ExpirationDate' "$RUNNER_TEMP/app.plist")
 
-          echo "Profiles on disk:"
-          ls -1 "$DEST"
+          cp "$RUNNER_TEMP/app.mobileprovision" "$DEST/$UUID.mobileprovision"
+
+          echo "profile     $NAME"
+          echo "uuid        $UUID"
+          echo "team        $TEAM"
+          echo "app-id      $APPID"
+          echo "expires     $EXPIRES"
+          echo "devices     $(/usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' \
+                              "$RUNNER_TEMP/app.plist" 2>/dev/null | grep -c . || echo 0)"
+
+          # The profile must cover the bundle id we are about to sign.
+          case "$APPID" in
+            "$TEAM".com.shosfruits.app) ;;
+            *) echo "::error::Profile app-id is '$APPID', expected '$TEAM.com.shosfruits.app'"
+               echo "::error::Register the App ID com.shosfruits.app and reissue the profile."
+               exit 1 ;;
+          esac
+
+          if [ -n "${{ vars.TEAM_ID }}" ]; then
+            echo "TEAM_ID=${{ vars.TEAM_ID }}" >> "$GITHUB_ENV"
+          else
+            echo "TEAM_ID=$TEAM" >> "$GITHUB_ENV"
+          fi
+
+          # A development profile only installs on the devices it lists.
+          DEVS=$(/usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' \
+                   "$RUNNER_TEMP/app.plist" 2>/dev/null | grep -c . || true)
+          if [ "${DEVS:-0}" -eq 0 ]; then
+            echo "::warning::This profile lists no devices. It will build, but the"
+            echo "::warning::.ipa will only install on a device registered in the profile."
+          fi
+
+      - name: Install the widget provisioning profile
+        if: inputs.include_widget
+        env:
+          PROFILE_B64: ${{ secrets.WIDGET_PROFILE_B64 }}
+        run: |
+          set -euo pipefail
+          DEST="$HOME/Library/MobileDevice/Provisioning Profiles"
+          printf '%s' "$PROFILE_B64" | base64 --decode -o "$RUNNER_TEMP/widget.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/widget.mobileprovision" > "$RUNNER_TEMP/widget.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/widget.plist")
+          APPID=$(/usr/libexec/PlistBuddy \
+                    -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/widget.plist")
+          cp "$RUNNER_TEMP/widget.mobileprovision" "$DEST/$UUID.mobileprovision"
+          echo "widget profile $UUID covers $APPID"
 
       - name: Toolchain
         run: |
@@ -123,14 +178,21 @@ jobs:
       - name: Structural checks
         run: bash scripts/verify.sh
 
-      - name: Regenerate project
-        run: python3 scripts/gen_project.py
+      - name: Generate project
+        run: |
+          if [ "${{ inputs.include_widget }}" = "true" ]; then
+            python3 scripts/gen_project.py
+          else
+            python3 scripts/gen_project.py --no-widget
+          fi
 
       - name: Archive
-        env:
-          TEAM_ID: ${{ vars.TEAM_ID }}
         run: |
           set -o pipefail
+          # Automatic signing with -allowProvisioningUpdates lets Xcode match the
+          # imported identity to the installed profile by itself. Manual signing
+          # needs the exact specifier, which is the usual source of confusing
+          # "no profile found" errors, so it is not used here.
           xcodebuild archive \
             -project ShosFruits.xcodeproj \
             -scheme ShosFruits \
@@ -139,20 +201,15 @@ jobs:
             -destination "generic/platform=iOS" \
             -derivedDataPath build \
             -allowProvisioningUpdates \
-            DEVELOPMENT_TEAM="${TEAM_ID}" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Development" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
             | tee build/archive.log
 
       - name: Write export options
-        env:
-          METHOD: ${{ inputs.method }}
-          TEAM_ID: ${{ vars.TEAM_ID }}
         run: |
           set -euo pipefail
-          python3 - "$METHOD" "${TEAM_ID}" <<'PY'
-          import plistlib, sys, pathlib
+          python3 - "${{ inputs.method }}" "$TEAM_ID" <<'PY'
+          import plistlib, pathlib, sys
           method, team = sys.argv[1], sys.argv[2]
           options = {
               "method": method,
@@ -166,11 +223,9 @@ jobs:
           }
           if team:
               options["teamID"] = team
-          pathlib.Path("build/ExportOptions.plist").write_bytes(
-              plistlib.dumps(options)
-          )
-          print(pathlib.Path("build/ExportOptions.plist").read_text())
+          pathlib.Path("build/ExportOptions.plist").write_bytes(plistlib.dumps(options))
           PY
+          cat build/ExportOptions.plist
 
       - name: Export IPA
         run: |
@@ -182,30 +237,27 @@ jobs:
             -allowProvisioningUpdates \
             | tee build/export.log
 
-      - name: Report the bundle
+      - name: Find the ipa
+        id: find
         run: |
           set -euo pipefail
-          IPA="build/export/ShosFruits.ipa"
-          if [ ! -f "$IPA" ]; then
-            echo "::error::Export produced no .ipa — see the export log above"
+          ipa=$(find build/export -maxdepth 1 -name '*.ipa' | head -1)
+          if [ -z "$ipa" ]; then
+            echo "::error::No .ipa produced. Contents of build/export:"
+            ls -la build/export || true
+            echo "Common cause: the certificate and the profile do not belong to"
+            echo "the same team, or the profile does not list any device."
             exit 1
           fi
-          ls -lh "$IPA"
-          {
-            echo "### Signed IPA"
-            echo ""
-            echo "Method: \`${{ inputs.method }}\`"
-            echo ""
-            echo '```'
-            unzip -l "$IPA" | head -40
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "ipa=$ipa" >> "$GITHUB_OUTPUT"
+          ls -lh "$ipa"
+          unzip -l "$ipa" | head -30
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ShosFruits-${{ inputs.method }}-ipa
-          path: build/export/ShosFruits.ipa
+          name: ShosFruits-ipa
+          path: ${{ steps.find.outputs.ipa }}
           if-no-files-found: error
           retention-days: 30
 
@@ -221,44 +273,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Clean the keychain
+      - name: Remove the keychain
         if: always()
-        run: |
-          security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
-
-  fallback:
-    name: Unsigned fallback
-    needs: signed
-    if: failure() && inputs.export_unsigned_on_failure
-    runs-on: macos-15
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Build without signing
-        run: |
-          python3 scripts/gen_project.py
-          set -o pipefail
-          xcodebuild build \
-            -project ShosFruits.xcodeproj \
-            -scheme ShosFruits \
-            -configuration Debug \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS=""
-
-      - name: Package
-        run: |
-          APP="build/Build/Products/Debug-iphoneos/ShosFruits.app"
-          mkdir -p unsigned
-          ditto -c -k --sequesterRsrc --keepParent "$APP" unsigned/ShosFruits-unsigned.zip
-
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: ShosFruits-unsigned-fallback
-          path: unsigned/ShosFruits-unsigned.zip
-          retention-days: 14
+        run: security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true

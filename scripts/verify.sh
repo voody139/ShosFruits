@@ -88,19 +88,36 @@ PY
 echo "== 5. generated project references every file"
 if [[ -f ShosFruits.xcodeproj/project.pbxproj ]]; then
   python3 - <<'PY'
-import pathlib, re, sys, importlib.util
-spec = importlib.util.spec_from_file_location("gen", "scripts/gen_project.py")
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
+import pathlib, re, sys
+
 pbx = pathlib.Path("ShosFruits.xcodeproj/project.pbxproj").read_text()
-missing = [p for p in mod.APP_SOURCES + mod.WIDGET_SOURCES
-           if pathlib.Path(p).name not in pbx]
+
+# The project can legitimately be generated with or without the widget target
+# (--no-widget), so decide from the project itself which sources are required.
+has_widget_target = "ShosFruitsWidget */ = {\n\t\t\t\tisa = PBXNativeTarget" in pbx
+
+required = [
+    "ShosFruitsApp.swift", "AppModel.swift", "Capabilities.swift", "DeviceInfo.swift",
+    "DeviceSnapshot.swift", "Diagnostics.swift", "Storage.swift", "Theme.swift",
+    "PluginRegistry.swift", "HomeView.swift", "SettingsView.swift", "StudioView.swift",
+    "SystemView.swift", "DiagnosticsView.swift", "BundleArchiver.swift",
+    "FileWorkshopView.swift", "FontLabView.swift", "IconSheet.swift",
+    "IconStudioView.swift", "ImageExporter.swift", "WallpaperDesign.swift",
+    "WallpaperRenderer.swift", "WallpaperStudioView.swift", "WidgetComposerView.swift",
+]
+if has_widget_target:
+    required.append("ShosFruitsWidget.swift")
+
+missing = [name for name in required if name not in pbx]
 if missing:
     for m in missing:
-        print("  FAIL  not in project:", m)
-    print("  hint  run python3 scripts/gen_project.py")
+        print(f"  FAIL  not in project: {m}")
+    print("  hint  run python3 scripts/gen_project.py"
+          + ("" if has_widget_target else " --no-widget"))
     sys.exit(1)
-print("  ok    project references all sources")
+
+mode = "with widget" if has_widget_target else "without widget"
+print(f"  ok    all {len(required)} sources present ({mode})")
 PY
   [[ $? -ne 0 ]] && fail=1
 else

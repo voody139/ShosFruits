@@ -68,6 +68,27 @@ ROOT_OTHER = {
 APP_TARGET = "ShosFruits"
 WIDGET_TARGET = "ShosFruitsWidget"
 
+# Set by --no-widget. A WidgetKit extension has its own bundle id
+# (com.shosfruits.app.widget) and therefore needs its own provisioning profile.
+# Anyone who registered only the app id cannot sign the extension, so the whole
+# archive fails at codesign. Generating without the target solves that without
+# touching the source.
+INCLUDE_WIDGET = True
+
+
+def _parse_argv(argv: list[str]) -> None:
+    global INCLUDE_WIDGET
+    for arg in argv:
+        if arg == "--no-widget":
+            INCLUDE_WIDGET = False
+        elif arg in ("-h", "--help"):
+            print(__doc__.strip())
+            print("\nOptions:\n  --no-widget   omit the WidgetKit extension "
+                  "(use when you only have an app-id provisioning profile)")
+            raise SystemExit(0)
+        else:
+            raise SystemExit(f"unknown argument: {arg}")
+
 
 def uid(*parts: str) -> str:
     """24-char uppercase hex, stable per path."""
@@ -105,10 +126,10 @@ def build_pbxproj() -> str:
 
     all_files = (
         APP_SOURCES
-        + WIDGET_SOURCES
+        + (WIDGET_SOURCES if INCLUDE_WIDGET else [])
         + APP_RESOURCES
         + list(APP_OTHER)
-        + list(WIDGET_OTHER)
+        + (list(WIDGET_OTHER) if INCLUDE_WIDGET else [])
         + list(ROOT_OTHER)
     )
 
@@ -183,7 +204,7 @@ def build_pbxproj() -> str:
         w.add(f"{buildfile[path]} /* {pathlib.Path(path).name} in Sources */ = "
               f"{{isa = PBXBuildFile; fileRef = {fileref[path]} /* "
               f"{pathlib.Path(path).name} */; }};", 3)
-    for path in WIDGET_SOURCES:
+    for path in (WIDGET_SOURCES if INCLUDE_WIDGET else []):
         w.add(f"{buildfile[path]} /* {pathlib.Path(path).name} in Sources */ = "
               f"{{isa = PBXBuildFile; fileRef = {fileref[path]} /* "
               f"{pathlib.Path(path).name} */; }};", 3)
@@ -193,43 +214,45 @@ def build_pbxproj() -> str:
               f"{pathlib.Path(path).name} */; }};", 3)
     w.add("/* End PBXBuildFile section */", 2)
 
-    # --- PBXContainerItemProxy --------------------------------------------
-    w.add("")
-    w.add("/* Begin PBXContainerItemProxy section */", 2)
-    w.add(f"{proxy} /* PBXContainerItemProxy */ = {{", 3)
-    w.add("isa = PBXContainerItemProxy;", 4)
-    w.add(f"containerPortal = {project} /* Project object */;", 4)
-    w.add("proxyType = 1;", 4)
-    w.add(f"remoteGlobalIDString = {targets['widget']};", 4)
-    w.add(f"remoteInfo = {WIDGET_TARGET};", 4)
-    w.add("};", 3)
-    w.add("/* End PBXContainerItemProxy section */", 2)
+    # --- PBXContainerItemProxy (widget only) ------------------------------
+    if INCLUDE_WIDGET:
+        w.add("")
+        w.add("/* Begin PBXContainerItemProxy section */", 2)
+        w.add(f"{proxy} /* PBXContainerItemProxy */ = {{", 3)
+        w.add("isa = PBXContainerItemProxy;", 4)
+        w.add(f"containerPortal = {project} /* Project object */;", 4)
+        w.add("proxyType = 1;", 4)
+        w.add(f"remoteGlobalIDString = {targets['widget']};", 4)
+        w.add(f"remoteInfo = {WIDGET_TARGET};", 4)
+        w.add("};", 3)
+        w.add("/* End PBXContainerItemProxy section */", 2)
 
     # --- PBXCopyFilesBuildPhase -------------------------------------------
-    w.add("")
-    w.add("/* Begin PBXCopyFilesBuildPhase section */", 2)
-    w.add(f"{embed_phase} /* Embed Foundation Extensions */ = {{", 3)
-    w.add("isa = PBXCopyFilesBuildPhase;", 4)
-    w.add("buildActionMask = 2147483647;", 4)
-    w.add(f"dstPath = \"\";", 4)
-    w.add("dstSubfolderSpec = 13;", 4)
-    w.add("files = (", 4)
-    w.add(f"{uid('embedfile', WIDGET_TARGET)} /* {WIDGET_TARGET}.appex in "
-          f"Embed Foundation Extensions */,", 5)
-    w.add(");", 4)
-    w.add("name = \"Embed Foundation Extensions\";", 4)
-    w.add("runOnlyForDeploymentPostprocessing = 0;", 4)
-    w.add("};", 3)
-    w.add("/* End PBXCopyFilesBuildPhase section */", 2)
+    if INCLUDE_WIDGET:
+        w.add("")
+        w.add("/* Begin PBXCopyFilesBuildPhase section */", 2)
+        w.add(f"{embed_phase} /* Embed Foundation Extensions */ = {{", 3)
+        w.add("isa = PBXCopyFilesBuildPhase;", 4)
+        w.add("buildActionMask = 2147483647;", 4)
+        w.add(f"dstPath = \"\";", 4)
+        w.add("dstSubfolderSpec = 13;", 4)
+        w.add("files = (", 4)
+        w.add(f"{uid('embedfile', WIDGET_TARGET)} /* {WIDGET_TARGET}.appex in "
+              f"Embed Foundation Extensions */,", 5)
+        w.add(");", 4)
+        w.add("name = \"Embed Foundation Extensions\";", 4)
+        w.add("runOnlyForDeploymentPostprocessing = 0;", 4)
+        w.add("};", 3)
+        w.add("/* End PBXCopyFilesBuildPhase section */", 2)
 
-    # The embedded appex needs its own PBXBuildFile entry.
-    w.add("")
-    w.add("/* Begin PBXBuildFile (embed) */", 2)
-    w.add(f"{uid('embedfile', WIDGET_TARGET)} /* {WIDGET_TARGET}.appex in "
-          f"Embed Foundation Extensions */ = {{isa = PBXBuildFile; fileRef = "
-          f"{widget_product} /* {WIDGET_TARGET}.appex */; settings = "
-          f"{{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};", 3)
-    w.add("/* End PBXBuildFile (embed) */", 2)
+        # The embedded appex needs its own PBXBuildFile entry.
+        w.add("")
+        w.add("/* Begin PBXBuildFile (embed) */", 2)
+        w.add(f"{uid('embedfile', WIDGET_TARGET)} /* {WIDGET_TARGET}.appex in "
+              f"Embed Foundation Extensions */ = {{isa = PBXBuildFile; fileRef = "
+              f"{widget_product} /* {WIDGET_TARGET}.appex */; settings = "
+              f"{{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};", 3)
+        w.add("/* End PBXBuildFile (embed) */", 2)
 
     # --- PBXFileReference --------------------------------------------------
     w.add("")
@@ -242,16 +265,19 @@ def build_pbxproj() -> str:
     w.add(f"{app_product} /* {APP_TARGET}.app */ = {{isa = PBXFileReference; "
           f"explicitFileType = wrapper.application; includeInIndex = 0; "
           f"path = {APP_TARGET}.app; sourceTree = BUILT_PRODUCTS_DIR; }};", 3)
-    w.add(f"{widget_product} /* {WIDGET_TARGET}.appex */ = {{isa = PBXFileReference; "
-          f"explicitFileType = \"wrapper.app-extension\"; includeInIndex = 0; "
-          f"path = {WIDGET_TARGET}.appex; sourceTree = BUILT_PRODUCTS_DIR; }};", 3)
+    if INCLUDE_WIDGET:
+        w.add(f"{widget_product} /* {WIDGET_TARGET}.appex */ = {{isa = PBXFileReference; "
+              f"explicitFileType = \"wrapper.app-extension\"; includeInIndex = 0; "
+              f"path = {WIDGET_TARGET}.appex; sourceTree = BUILT_PRODUCTS_DIR; }};", 3)
     w.add("/* End PBXFileReference section */", 2)
 
     # --- PBXFrameworksBuildPhase ------------------------------------------
     w.add("")
     w.add("/* Begin PBXFrameworksBuildPhase section */", 2)
-    for phase, label in ((app_frameworks_phase, APP_TARGET),
-                         (widget_frameworks_phase, WIDGET_TARGET)):
+    frameworks = [(app_frameworks_phase, APP_TARGET)]
+    if INCLUDE_WIDGET:
+        frameworks.append((widget_frameworks_phase, WIDGET_TARGET))
+    for phase, label in frameworks:
         w.add(f"{phase} /* Frameworks */ = {{", 3)
         w.add("isa = PBXFrameworksBuildPhase;", 4)
         w.add("buildActionMask = 2147483647;", 4)
@@ -296,14 +322,17 @@ def build_pbxproj() -> str:
     w.add("")
     w.add("/* Begin PBXGroup section */", 2)
 
-    group(groups["root"], "ShosFruits", [
+    root_children = [
         group_child(groups["app"], "ShosFruits"),
-        group_child(groups["corext"], "ShosFruitsWidget"),
         group_child(groups["config"], "Config"),
         file_child("README.md"),
         file_child("RESEARCH.md"),
         group_child(groups["products"], "Products"),
-    ])
+    ]
+    if INCLUDE_WIDGET:
+        root_children.insert(1, group_child(groups["corext"], "ShosFruitsWidget"))
+
+    group(groups["root"], "ShosFruits", root_children)
 
     group(groups["app"], "ShosFruits", [
         file_child("ShosFruits/ShosFruitsApp.swift"),
@@ -375,20 +404,22 @@ def build_pbxproj() -> str:
         file_child("ShosFruits/Resources/ShosFruits.entitlements"),
     ], path="Resources")
 
-    group(groups["corext"], "ShosFruitsWidget", [
-        file_child("ShosFruitsWidget/ShosFruitsWidget.swift"),
-        file_child("ShosFruitsWidget/Info.plist"),
-        file_child("ShosFruitsWidget/ShosFruitsWidget.entitlements"),
-    ], path="ShosFruitsWidget")
+    if INCLUDE_WIDGET:
+        group(groups["corext"], "ShosFruitsWidget", [
+            file_child("ShosFruitsWidget/ShosFruitsWidget.swift"),
+            file_child("ShosFruitsWidget/Info.plist"),
+            file_child("ShosFruitsWidget/ShosFruitsWidget.entitlements"),
+        ], path="ShosFruitsWidget")
 
     group(groups["config"], "Config", [
         file_child("Config/ExportOptions.plist"),
     ], path="Config")
 
-    group(groups["products"], "Products", [
-        f"{app_product} /* {APP_TARGET}.app */",
-        f"{widget_product} /* {WIDGET_TARGET}.appex */",
-    ], source_tree="BUILT_PRODUCTS_DIR")
+    product_children = [f"{app_product} /* {APP_TARGET}.app */"]
+    if INCLUDE_WIDGET:
+        product_children.append(f"{widget_product} /* {WIDGET_TARGET}.appex */")
+    group(groups["products"], "Products", product_children,
+          source_tree="BUILT_PRODUCTS_DIR")
 
     w.add("/* End PBXGroup section */", 2)
 
@@ -404,12 +435,14 @@ def build_pbxproj() -> str:
     w.add(f"{app_sources_phase} /* Sources */,", 5)
     w.add(f"{app_frameworks_phase} /* Frameworks */,", 5)
     w.add(f"{app_resources_phase} /* Resources */,", 5)
-    w.add(f"{embed_phase} /* Embed Foundation Extensions */,", 5)
+    if INCLUDE_WIDGET:
+        w.add(f"{embed_phase} /* Embed Foundation Extensions */,", 5)
     w.add(");", 4)
     w.add("buildRules = (", 4)
     w.add(");", 4)
     w.add("dependencies = (", 4)
-    w.add(f"{dependency} /* PBXTargetDependency */,", 5)
+    if INCLUDE_WIDGET:
+        w.add(f"{dependency} /* PBXTargetDependency */,", 5)
     w.add(");", 4)
     w.add(f"name = {APP_TARGET};", 4)
     w.add("productName = " + APP_TARGET + ";", 4)
@@ -417,24 +450,25 @@ def build_pbxproj() -> str:
     w.add("productType = \"com.apple.product-type.application\";", 4)
     w.add("};", 3)
 
-    w.add(f"{targets['widget']} /* {WIDGET_TARGET} */ = {{", 3)
-    w.add("isa = PBXNativeTarget;", 4)
-    w.add(f"buildConfigurationList = {widget_config_list} /* Build configuration list for "
-          f"PBXNativeTarget \"{WIDGET_TARGET}\" */;", 4)
-    w.add("buildPhases = (", 4)
-    w.add(f"{widget_sources_phase} /* Sources */,", 5)
-    w.add(f"{widget_frameworks_phase} /* Frameworks */,", 5)
-    w.add(f"{widget_resources_phase} /* Resources */,", 5)
-    w.add(");", 4)
-    w.add("buildRules = (", 4)
-    w.add(");", 4)
-    w.add("dependencies = (", 4)
-    w.add(");", 4)
-    w.add(f"name = {WIDGET_TARGET};", 4)
-    w.add(f"productName = {WIDGET_TARGET};", 4)
-    w.add(f"productReference = {widget_product} /* {WIDGET_TARGET}.appex */;", 4)
-    w.add("productType = \"com.apple.product-type.app-extension\";", 4)
-    w.add("};", 3)
+    if INCLUDE_WIDGET:
+        w.add(f"{targets['widget']} /* {WIDGET_TARGET} */ = {{", 3)
+        w.add("isa = PBXNativeTarget;", 4)
+        w.add(f"buildConfigurationList = {widget_config_list} /* Build configuration list for "
+              f"PBXNativeTarget \"{WIDGET_TARGET}\" */;", 4)
+        w.add("buildPhases = (", 4)
+        w.add(f"{widget_sources_phase} /* Sources */,", 5)
+        w.add(f"{widget_frameworks_phase} /* Frameworks */,", 5)
+        w.add(f"{widget_resources_phase} /* Resources */,", 5)
+        w.add(");", 4)
+        w.add("buildRules = (", 4)
+        w.add(");", 4)
+        w.add("dependencies = (", 4)
+        w.add(");", 4)
+        w.add(f"name = {WIDGET_TARGET};", 4)
+        w.add(f"productName = {WIDGET_TARGET};", 4)
+        w.add(f"productReference = {widget_product} /* {WIDGET_TARGET}.appex */;", 4)
+        w.add("productType = \"com.apple.product-type.app-extension\";", 4)
+        w.add("};", 3)
     w.add("/* End PBXNativeTarget section */", 2)
 
     # --- PBXProject --------------------------------------------------------
@@ -470,7 +504,8 @@ def build_pbxproj() -> str:
     w.add("projectRoot = \"\";", 4)
     w.add("targets = (", 4)
     w.add(f"{targets['app']} /* {APP_TARGET} */,", 5)
-    w.add(f"{targets['widget']} /* {WIDGET_TARGET} */,", 5)
+    if INCLUDE_WIDGET:
+        w.add(f"{targets['widget']} /* {WIDGET_TARGET} */,", 5)
     w.add(");", 4)
     w.add("};", 3)
     w.add("/* End PBXProject section */", 2)
@@ -500,8 +535,10 @@ def build_pbxproj() -> str:
     # --- PBXSourcesBuildPhase ---------------------------------------------
     w.add("")
     w.add("/* Begin PBXSourcesBuildPhase section */", 2)
-    for phase, sources in ((app_sources_phase, APP_SOURCES),
-                           (widget_sources_phase, WIDGET_SOURCES)):
+    source_phases = [(app_sources_phase, APP_SOURCES)]
+    if INCLUDE_WIDGET:
+        source_phases.append((widget_sources_phase, WIDGET_SOURCES))
+    for phase, sources in source_phases:
         w.add(f"{phase} /* Sources */ = {{", 3)
         w.add("isa = PBXSourcesBuildPhase;", 4)
         w.add("buildActionMask = 2147483647;", 4)
@@ -513,15 +550,16 @@ def build_pbxproj() -> str:
         w.add("};", 3)
     w.add("/* End PBXSourcesBuildPhase section */", 2)
 
-    # --- PBXTargetDependency ----------------------------------------------
-    w.add("")
-    w.add("/* Begin PBXTargetDependency section */", 2)
-    w.add(f"{dependency} /* PBXTargetDependency */ = {{", 3)
-    w.add("isa = PBXTargetDependency;", 4)
-    w.add(f"target = {targets['widget']} /* {WIDGET_TARGET} */;", 4)
-    w.add(f"targetProxy = {proxy} /* PBXContainerItemProxy */;", 4)
-    w.add("};", 3)
-    w.add("/* End PBXTargetDependency section */", 2)
+    # --- PBXTargetDependency (widget only) --------------------------------
+    if INCLUDE_WIDGET:
+        w.add("")
+        w.add("/* Begin PBXTargetDependency section */", 2)
+        w.add(f"{dependency} /* PBXTargetDependency */ = {{", 3)
+        w.add("isa = PBXTargetDependency;", 4)
+        w.add(f"target = {targets['widget']} /* {WIDGET_TARGET} */;", 4)
+        w.add(f"targetProxy = {proxy} /* PBXContainerItemProxy */;", 4)
+        w.add("};", 3)
+        w.add("/* End PBXTargetDependency section */", 2)
 
     # --- XCBuildConfiguration ---------------------------------------------
     project_common = textwrap.dedent("""\
@@ -685,8 +723,9 @@ def build_pbxproj() -> str:
     emit_config(cfg["project-release"], "Release", project_release)
     emit_config(cfg["app-debug"], "Debug", app_common)
     emit_config(cfg["app-release"], "Release", app_common)
-    emit_config(cfg["widget-debug"], "Debug", widget_common)
-    emit_config(cfg["widget-release"], "Release", widget_common)
+    if INCLUDE_WIDGET:
+        emit_config(cfg["widget-debug"], "Debug", widget_common)
+        emit_config(cfg["widget-release"], "Release", widget_common)
     w.add("/* End XCBuildConfiguration section */", 2)
 
     # --- XCConfigurationList ----------------------------------------------
@@ -708,8 +747,9 @@ def build_pbxproj() -> str:
                      cfg["project-debug"], cfg["project-release"])
     emit_config_list(app_config_list, f'PBXNativeTarget "{APP_TARGET}"',
                      cfg["app-debug"], cfg["app-release"])
-    emit_config_list(widget_config_list, f'PBXNativeTarget "{WIDGET_TARGET}"',
-                     cfg["widget-debug"], cfg["widget-release"])
+    if INCLUDE_WIDGET:
+        emit_config_list(widget_config_list, f'PBXNativeTarget "{WIDGET_TARGET}"',
+                         cfg["widget-debug"], cfg["widget-release"])
     w.add("/* End XCConfigurationList section */", 2)
 
     w.add("};", 1)
@@ -851,8 +891,14 @@ def main() -> None:
     )
 
     print("wrote", PROJECT / "project.pbxproj")
-    print("sources:", len(APP_SOURCES), "app +", len(WIDGET_SOURCES), "widget")
+    print("sources:", len(APP_SOURCES), "app +",
+          len(WIDGET_SOURCES) if INCLUDE_WIDGET else 0, "widget")
+    if not INCLUDE_WIDGET:
+        print("widget extension omitted (--no-widget): "
+              "no com.shosfruits.app.widget provisioning profile")
 
 
 if __name__ == "__main__":
+    import sys
+    _parse_argv(sys.argv[1:])
     main()
