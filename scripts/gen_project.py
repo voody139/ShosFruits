@@ -708,54 +708,80 @@ def build_pbxproj() -> str:
 
 
 def write_assets() -> None:
+    """Create the asset catalogue skeletons, but never clobber a finished one.
+
+    The icon manifest is normally written by scripts/gen_icon.py, which knows the
+    real PNG filename. Regenerating it here without that filename made actool
+    fail with "None of the input catalogs contained a matching ... app icon set
+    named AppIcon" on CI, so existing manifests are left alone.
+    """
     base = ROOT / "ShosFruits/Resources/Assets.xcassets"
     (base / "AppIcon.appiconset").mkdir(parents=True, exist_ok=True)
-    (base / "AccentColor.colorset").mkdir(parents=True, exist_ok=True)
 
-    (base / "Contents.json").write_text(
-        '{\n  "info" : {\n    "author" : "xcode",\n    "version" : 1\n  }\n}\n'
-    )
-    (base / "AppIcon.appiconset/Contents.json").write_text(
-        textwrap.dedent("""\
-        {
-          "images" : [
+    catalogue = base / "Contents.json"
+    if not catalogue.exists():
+        catalogue.write_text(
+            '{\n  "info" : {\n    "author" : "xcode",\n    "version" : 1\n  }\n}\n'
+        )
+
+    icon_manifest = base / "AppIcon.appiconset/Contents.json"
+    if not icon_manifest.exists():
+        # Placeholder that points at the file gen_icon.py will produce.
+        icon_manifest.write_text(
+            textwrap.dedent("""\
             {
-              "idiom" : "universal",
-              "platform" : "ios",
-              "size" : "1024x1024"
-            }
-          ],
-          "info" : {
-            "author" : "xcode",
-            "version" : 1
-          }
-        }
-        """)
-    )
-    (base / "AccentColor.colorset/Contents.json").write_text(
-        textwrap.dedent("""\
-        {
-          "colors" : [
-            {
-              "color" : {
-                "color-space" : "srgb",
-                "components" : {
-                  "alpha" : "1.000",
-                  "blue" : "0.612",
-                  "green" : "0.941",
-                  "red" : "0.714"
+              "images" : [
+                {
+                  "filename" : "AppIcon-1024.png",
+                  "idiom" : "universal",
+                  "platform" : "ios",
+                  "size" : "1024x1024"
                 }
-              },
-              "idiom" : "universal"
+              ],
+              "info" : {
+                "author" : "xcode",
+                "version" : 1
+              }
             }
-          ],
-          "info" : {
-            "author" : "xcode",
-            "version" : 1
-          }
-        }
-        """)
-    )
+            """)
+        )
+
+    coloursets = {
+        "AccentColor": 0xB6F09C,
+        "LaunchBackground": 0x0B0E12,
+        "WidgetBackground": 0x0C1014,
+    }
+    for name, hex_value in coloursets.items():
+        folder = base / f"{name}.colorset"
+        folder.mkdir(parents=True, exist_ok=True)
+        manifest = folder / "Contents.json"
+        if manifest.exists():
+            continue
+        r = ((hex_value >> 16) & 0xFF) / 255
+        g = ((hex_value >> 8) & 0xFF) / 255
+        b = (hex_value & 0xFF) / 255
+        manifest.write_text(
+            "{\n"
+            '  "colors" : [\n'
+            "    {\n"
+            '      "color" : {\n'
+            '        "color-space" : "srgb",\n'
+            '        "components" : {\n'
+            '          "alpha" : "1.000",\n'
+            f'          "blue" : "{b:.3f}",\n'
+            f'          "green" : "{g:.3f}",\n'
+            f'          "red" : "{r:.3f}"\n'
+            "        }\n"
+            "      },\n"
+            '      "idiom" : "universal"\n'
+            "    }\n"
+            "  ],\n"
+            '  "info" : {\n'
+            '    "author" : "xcode",\n'
+            '    "version" : 1\n'
+            "  }\n"
+            "}\n"
+        )
 
 
 def main() -> None:

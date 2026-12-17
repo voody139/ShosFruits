@@ -153,6 +153,48 @@ print(f"  ok    scheme -> {targets['ShosFruits']} (app), widget {targets.get('Sh
 PY
 [[ $? -ne 0 ]] && fail=1
 
+echo "== 8. asset catalogue is buildable"
+python3 - <<'PY'
+import json, pathlib, sys
+base = pathlib.Path("ShosFruits/Resources/Assets.xcassets")
+problems = []
+
+manifest = base / "AppIcon.appiconset/Contents.json"
+if not manifest.exists():
+    problems.append("AppIcon.appiconset/Contents.json missing")
+else:
+    data = json.loads(manifest.read_text())
+    images = data.get("images", [])
+    if not images:
+        problems.append("app icon set has no images")
+    for image in images:
+        name = image.get("filename")
+        if not name:
+            # actool fails with "None of the input catalogs contained a matching
+            # app icon set named AppIcon" when the entry has no filename.
+            problems.append("app icon entry without 'filename' — run scripts/gen_icon.py")
+            continue
+        if not (base / "AppIcon.appiconset" / name).exists():
+            problems.append(f"app icon references missing file: {name}")
+
+for colorset in base.glob("*.colorset/Contents.json"):
+    try:
+        json.loads(colorset.read_text())
+    except json.JSONDecodeError as exc:
+        problems.append(f"{colorset}: {exc}")
+
+catalogue = base / "Contents.json"
+if not catalogue.exists():
+    problems.append("catalogue Contents.json missing")
+
+if problems:
+    for p in problems:
+        print(f"  FAIL  {p}")
+    sys.exit(1)
+print("  ok    icon references an existing PNG, coloursets parse")
+PY
+[[ $? -ne 0 ]] && fail=1
+
 echo
 if [[ $fail -eq 0 ]]; then
   echo "All checks passed."
