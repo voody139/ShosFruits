@@ -127,6 +127,32 @@ print(f"  ok    {len(ids)} capabilities, all plugin references resolve")
 PY
 [[ $? -ne 0 ]] && fail=1
 
+echo "== 7. scheme points at the real target"
+python3 - <<'PY'
+import pathlib, re, sys
+pbx_path = pathlib.Path("ShosFruits.xcodeproj/project.pbxproj")
+scheme_path = pathlib.Path("ShosFruits.xcodeproj/xcshareddata/xcschemes/ShosFruits.xcscheme")
+if not scheme_path.exists():
+    print("  FAIL  shared scheme missing — xcodebuild -scheme will not find it")
+    sys.exit(1)
+pbx = pbx_path.read_text()
+scheme = scheme_path.read_text()
+targets = dict((name, uuid) for uuid, name in
+    re.findall(r"([0-9A-F]{24}) /\* (ShosFruits\w*) \*/ = \{\s*\n\s*isa = PBXNativeTarget;", pbx))
+if "ShosFruits" not in targets:
+    print("  FAIL  app target not declared in pbxproj")
+    sys.exit(1)
+blueprints = set(re.findall(r'BlueprintIdentifier = "([0-9A-F]{24})"', scheme))
+if blueprints != {targets["ShosFruits"]}:
+    print(f"  FAIL  scheme blueprints {blueprints} != app target {{{targets['ShosFruits']}}}")
+    sys.exit(1)
+if 'ReferencedContainer = "container:ShosFruits.xcodeproj"' not in scheme:
+    print("  FAIL  scheme points at a different container")
+    sys.exit(1)
+print(f"  ok    scheme -> {targets['ShosFruits']} (app), widget {targets.get('ShosFruitsWidget', 'n/a')}")
+PY
+[[ $? -ne 0 ]] && fail=1
+
 echo
 if [[ $fail -eq 0 ]]; then
   echo "All checks passed."
