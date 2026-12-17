@@ -129,7 +129,7 @@
 					01B58020D91A772106E2C5ED /* RESEARCH.md */,
 					F54CD936E573369F98BA3613 /* Products */,
 				);
-				sourceTree = <group>;
+				sourceTree = "<group>";
 			};
 			A4CAAC81CEC72B4E442517F0 /* ShosFruits */ = {
 				isa = PBXGroup;
@@ -139,8 +139,8 @@
 					85014B985789AC5E5E650BC7 /* Features */,
 					C1F13B2A74FB4DE28E68A691 /* Resources */,
 				);
-				path = ShosFruits;
-				sourceTree = <group>;
+				path = "ShosFruits";
+				sourceTree = "<group>";
 			};
 			33FB5F69C107081605FAFA7F /* Core */ = {
 				isa = PBXGroup;
@@ -154,16 +154,16 @@
 					8FFAA9AD37BBFDC4C5D8D58E /* Theme.swift */,
 					7FEACA42C056750B8E0E53ED /* Plugin */,
 				);
-				path = Core;
-				sourceTree = <group>;
+				path = "Core";
+				sourceTree = "<group>";
 			};
 			7FEACA42C056750B8E0E53ED /* Plugin */ = {
 				isa = PBXGroup;
 				children = (
 					453C66BA457685FBBDE098A7 /* PluginRegistry.swift */,
 				);
-				path = Plugin;
-				sourceTree = <group>;
+				path = "Plugin";
+				sourceTree = "<group>";
 			};
 			85014B985789AC5E5E650BC7 /* Features */ = {
 				isa = PBXGroup;
@@ -179,8 +179,8 @@
 					705179C5256AE405A50C58DF /* Diagnostics */,
 					780CCEBEE24E3E542A604ECF /* Widgets */,
 				);
-				path = Features;
-				sourceTree = <group>;
+				path = "Features";
+				sourceTree = "<group>";
 			};
 			064369158ADE85D9A3EA54FF /* Wallpapers */ = {
 				isa = PBXGroup;
@@ -190,8 +190,8 @@
 					DF6318351CF157830E7A0AE2 /* WallpaperRenderer.swift */,
 					FED4F83A3F650183D3EB1737 /* WallpaperStudioView.swift */,
 				);
-				path = Wallpapers;
-				sourceTree = <group>;
+				path = "Wallpapers";
+				sourceTree = "<group>";
 			};
 			4473FD4D69032B880A078D06 /* Icons */ = {
 				isa = PBXGroup;
@@ -199,16 +199,16 @@
 					36D360755C9D929C0D590670 /* IconSheet.swift */,
 					FD9E0872B860C0E839E78B2F /* IconStudioView.swift */,
 				);
-				path = Icons;
-				sourceTree = <group>;
+				path = "Icons";
+				sourceTree = "<group>";
 			};
 			11573DDE1DAD6E34C80AAAC4 /* Fonts */ = {
 				isa = PBXGroup;
 				children = (
 					5231DBA807B61793C1492AE2 /* FontLabView.swift */,
 				);
-				path = Fonts;
-				sourceTree = <group>;
+				path = "Fonts";
+				sourceTree = "<group>";
 			};
 			F298B237DE72D00B0BBE7351 /* Files */ = {
 				isa = PBXGroup;
@@ -216,24 +216,24 @@
 					76E5D9A5AE511F3882F679F6 /* BundleArchiver.swift */,
 					C53DC7BAD9C8EE380B4A8F75 /* FileWorkshopView.swift */,
 				);
-				path = Files;
-				sourceTree = <group>;
+				path = "Files";
+				sourceTree = "<group>";
 			};
 			705179C5256AE405A50C58DF /* Diagnostics */ = {
 				isa = PBXGroup;
 				children = (
 					923286D9A5112C4EDA322322 /* DiagnosticsView.swift */,
 				);
-				path = Diagnostics;
-				sourceTree = <group>;
+				path = "Diagnostics";
+				sourceTree = "<group>";
 			};
 			780CCEBEE24E3E542A604ECF /* Widgets */ = {
 				isa = PBXGroup;
 				children = (
 					70E13DDA94EA8CB87323BC59 /* WidgetComposerView.swift */,
 				);
-				path = Widgets;
-				sourceTree = <group>;
+				path = "Widgets";
+				sourceTree = "<group>";
 			};
 			C1F13B2A74FB4DE28E68A691 /* Resources */ = {
 				isa = PBXGroup;
@@ -242,8 +242,8 @@
 					D505A4BC149B8335ACFE0BE9 /* Info.plist */,
 					E313D9B08D2959D5C2473DA7 /* ShosFruits.entitlements */,
 				);
-				path = Resources;
-				sourceTree = <group>;
+				path = "Resources";
+				sourceTree = "<group>";
 			};
 			BF86F84A0CCF2EA35F92E87A /* ShosFruitsWidget */ = {
 				isa = PBXGroup;
@@ -252,16 +252,16 @@
 					D947149DC0BD805386947951 /* Info.plist */,
 					5482228B6CE2A007C3C108DE /* ShosFruitsWidget.entitlements */,
 				);
-				path = ShosFruitsWidget;
-				sourceTree = <group>;
+				path = "ShosFruitsWidget";
+				sourceTree = "<group>";
 			};
 			91A21C610C186CEE63C4ECDF /* Config */ = {
 				isa = PBXGroup;
 				children = (
 					8AA41B804BFA7E38758C2833 /* ExportOptions.plist */,
 				);
-				path = Config;
-				sourceTree = <group>;
+				path = "Config";
+				sourceTree = "<group>";
 			};
 			F54CD936E573369F98BA3613 /* Products */ = {
 				isa = PBXGroup;
@@ -269,7 +269,7 @@
 					D9DB68A9B2FFD021D0E2CC63 /* ShosFruits.app */,
 					9F15A53495F68D667FEACD6C /* ShosFruitsWidget.appex */,
 				);
-				sourceTree = BUILT_PRODUCTS_DIR;
+				sourceTree = "BUILT_PRODUCTS_DIR";
 			};
 		/* End PBXGroup section */
 

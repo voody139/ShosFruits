@@ -271,16 +271,20 @@ def build_pbxproj() -> str:
             w.add(f"{child},", 5)
         w.add(");", 4)
         if path is not None:
-            w.add(f"path = {path};", 4)
+            w.add(f'path = "{path}";', 4)
         # sourceTree defaults to <group> (project-relative). Omitting it left the
         # groups without a base, and Xcode resolved every nested path one level
         # short: actool was handed
         #   <repo>/ShosFruits/Resources/Assets.xcassets
         # instead of
         #   <repo>/ShosFruits/ShosFruits/Resources/Assets.xcassets
-        # which surfaced only as "None of the input catalogs contained ... AppIcon".
+        #
+        # The value MUST be quoted: this file is an OpenStep property list, where
+        # unquoted <...> means binary data, and `sourceTree = <group>;` makes the
+        # whole project unparseable ("The project is damaged and cannot be opened
+        # due to a parse error").
         if source_tree is not None:
-            w.add(f"sourceTree = {source_tree};", 4)
+            w.add(f'sourceTree = "{source_tree}";', 4)
         w.add("};", 3)
 
     def file_child(path: str) -> str:
