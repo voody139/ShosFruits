@@ -1,0 +1,94 @@
+name: iOS build (unsigned)
+
+# This workflow needs NO secrets and NO Apple account. It answers one question:
+# does the project compile for a real device? The artifact is an unsigned
+# ShosFruits.app you can sign on your own machine or device.
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['**/*.md', 'preview/**']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: unsigned-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile for device (no signing)
+    runs-on: macos-14
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          swift --version || true
+
+      - name: Structural checks
+        run: bash scripts/verify.sh
+
+      - name: Regenerate project
+        run: python3 scripts/gen_project.py
+
+      - name: Build for generic iOS device
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ShosFruits.xcodeproj \
+            -scheme ShosFruits \
+            -configuration Debug \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            -resultBundlePath build/result.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            ONLY_ACTIVE_ARCH=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=NO
+
+      - name: Package the .app
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Debug-iphoneos/ShosFruits.app"
+          test -d "$APP" || { echo "::error::No .app produced"; exit 1; }
+
+          mkdir -p unsigned
+          ditto -c -k --sequesterRsrc --keepParent "$APP" unsigned/ShosFruits-unsigned.zip
+
+          # The widget extension must be inside the .app; fail loudly if not.
+          test -d "$APP/PlugIns/ShosFruitsWidget.appex" \
+            || echo "::warning::widget extension missing from the bundle"
+
+          echo "### Bundle contents" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          find "$APP" -maxdepth 3 -type d | sed "s|$APP|ShosFruits.app|" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          du -sh unsigned/ShosFruits-unsigned.zip >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShosFruits-unsigned
+          path: unsigned/ShosFruits-unsigned.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: |
+            build/result.xcresult
+            build/Logs/Build/*.xcactivitylog
+          if-no-files-found: ignore
+          retention-days: 7

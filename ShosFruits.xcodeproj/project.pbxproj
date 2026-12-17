@@ -1,0 +1,644 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+		/* Begin PBXBuildFile section */
+			7021910FF99E94770B788247 /* ShosFruitsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94924336872BDB42C74D44EF /* ShosFruitsApp.swift */; };
+			A3E32BF6D93EFD66D8ED2C93 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DF85FEB5105C5D52FE0A15 /* AppModel.swift */; };
+			FAB02B9F2FBE73BC9B51CBD2 /* Capabilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFAE9125C3E23B52552A5FC6 /* Capabilities.swift */; };
+			8D7CA0728A3D54CBBACED47C /* DeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54408A625A39CFE48E89D54C /* DeviceInfo.swift */; };
+			58CA86DDC719F6467A2062F4 /* DeviceSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD16D4BED2895F98A33011EF /* DeviceSnapshot.swift */; };
+			B2BF13150C6D279C69A5443D /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 618AB327E269546A347EF695 /* Diagnostics.swift */; };
+			74608CEACC85DA516F4A9800 /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = EED43A8A2175B949F45CEAD2 /* Storage.swift */; };
+			75EFEBA292358E2A05C5C4F9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FFAA9AD37BBFDC4C5D8D58E /* Theme.swift */; };
+			D152FFFE8E10963652B490D3 /* PluginRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453C66BA457685FBBDE098A7 /* PluginRegistry.swift */; };
+			79A7F1E64F8C1723B9C9FE93 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59273282AA4F8E8343A0E4CD /* HomeView.swift */; };
+			68C39DD8104E4DCB1AE85ACE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 326017DEED7B55B7F323C316 /* SettingsView.swift */; };
+			2CA634AD96AEBB1ECC43E5F8 /* StudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A86D247C5101DAFDEE4A74 /* StudioView.swift */; };
+			0763B3D299057505687E0CB4 /* SystemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4256BA3D807BC723EEAF0349 /* SystemView.swift */; };
+			B1477904D1036C03CC8C0F6A /* DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923286D9A5112C4EDA322322 /* DiagnosticsView.swift */; };
+			F06416206DA38E00530EA913 /* BundleArchiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76E5D9A5AE511F3882F679F6 /* BundleArchiver.swift */; };
+			C456CAC7D02C6C4D7B4209DB /* FileWorkshopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53DC7BAD9C8EE380B4A8F75 /* FileWorkshopView.swift */; };
+			588043C209A67DFFB3A7F9DC /* FontLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5231DBA807B61793C1492AE2 /* FontLabView.swift */; };
+			E41ACFD4842194D96D9DF4AD /* IconSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36D360755C9D929C0D590670 /* IconSheet.swift */; };
+			BF5279D27818E12F503181EA /* IconStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD9E0872B860C0E839E78B2F /* IconStudioView.swift */; };
+			2E0E890E492B497AB7144EB8 /* ImageExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D43F2E92B5AC4211223A67 /* ImageExporter.swift */; };
+			76ACF4A169231C3466C23C3B /* WallpaperDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC835BD0CAF618A10E29EAE /* WallpaperDesign.swift */; };
+			B7E29130E2FAA2564BAD1903 /* WallpaperRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6318351CF157830E7A0AE2 /* WallpaperRenderer.swift */; };
+			592E61BC3B62FCA714BCCAF8 /* WallpaperStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED4F83A3F650183D3EB1737 /* WallpaperStudioView.swift */; };
+			C8F5E82424C4B9DE0B3E0CF1 /* WidgetComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70E13DDA94EA8CB87323BC59 /* WidgetComposerView.swift */; };
+			F511F033C016A16057F9C783 /* ShosFruitsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2342B5A7AB119105A53613D9 /* ShosFruitsWidget.swift */; };
+			2F636665BA3BD773D5893A7A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E80C5A9A967CC274FC96A8AE /* Assets.xcassets */; };
+		/* End PBXBuildFile section */
+
+		/* Begin PBXContainerItemProxy section */
+			30FBEFBDC2742D4E789C0B75 /* PBXContainerItemProxy */ = {
+				isa = PBXContainerItemProxy;
+				containerPortal = 398603173549157A8D852C15 /* Project object */;
+				proxyType = 1;
+				remoteGlobalIDString = 60F5157E8745004F1824BC8D;
+				remoteInfo = ShosFruitsWidget;
+			};
+		/* End PBXContainerItemProxy section */
+
+		/* Begin PBXCopyFilesBuildPhase section */
+			448E93691EAE541F630B43CA /* Embed Foundation Extensions */ = {
+				isa = PBXCopyFilesBuildPhase;
+				buildActionMask = 2147483647;
+				dstPath = "";
+				dstSubfolderSpec = 13;
+				files = (
+					0EB85CC5ED935BABBC494DB6 /* ShosFruitsWidget.appex in Embed Foundation Extensions */,
+				);
+				name = "Embed Foundation Extensions";
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+		/* End PBXCopyFilesBuildPhase section */
+
+		/* Begin PBXBuildFile (embed) */
+			0EB85CC5ED935BABBC494DB6 /* ShosFruitsWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9F15A53495F68D667FEACD6C /* ShosFruitsWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		/* End PBXBuildFile (embed) */
+
+		/* Begin PBXFileReference section */
+			94924336872BDB42C74D44EF /* ShosFruitsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShosFruitsApp.swift; sourceTree = "<group>"; };
+			F3DF85FEB5105C5D52FE0A15 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+			DFAE9125C3E23B52552A5FC6 /* Capabilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capabilities.swift; sourceTree = "<group>"; };
+			54408A625A39CFE48E89D54C /* DeviceInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceInfo.swift; sourceTree = "<group>"; };
+			BD16D4BED2895F98A33011EF /* DeviceSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSnapshot.swift; sourceTree = "<group>"; };
+			618AB327E269546A347EF695 /* Diagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Diagnostics.swift; sourceTree = "<group>"; };
+			EED43A8A2175B949F45CEAD2 /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
+			8FFAA9AD37BBFDC4C5D8D58E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+			453C66BA457685FBBDE098A7 /* PluginRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginRegistry.swift; sourceTree = "<group>"; };
+			59273282AA4F8E8343A0E4CD /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+			326017DEED7B55B7F323C316 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+			B9A86D247C5101DAFDEE4A74 /* StudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioView.swift; sourceTree = "<group>"; };
+			4256BA3D807BC723EEAF0349 /* SystemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemView.swift; sourceTree = "<group>"; };
+			923286D9A5112C4EDA322322 /* DiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsView.swift; sourceTree = "<group>"; };
+			76E5D9A5AE511F3882F679F6 /* BundleArchiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleArchiver.swift; sourceTree = "<group>"; };
+			C53DC7BAD9C8EE380B4A8F75 /* FileWorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWorkshopView.swift; sourceTree = "<group>"; };
+			5231DBA807B61793C1492AE2 /* FontLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontLabView.swift; sourceTree = "<group>"; };
+			36D360755C9D929C0D590670 /* IconSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconSheet.swift; sourceTree = "<group>"; };
+			FD9E0872B860C0E839E78B2F /* IconStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconStudioView.swift; sourceTree = "<group>"; };
+			C9D43F2E92B5AC4211223A67 /* ImageExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageExporter.swift; sourceTree = "<group>"; };
+			2DC835BD0CAF618A10E29EAE /* WallpaperDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperDesign.swift; sourceTree = "<group>"; };
+			DF6318351CF157830E7A0AE2 /* WallpaperRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperRenderer.swift; sourceTree = "<group>"; };
+			FED4F83A3F650183D3EB1737 /* WallpaperStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperStudioView.swift; sourceTree = "<group>"; };
+			70E13DDA94EA8CB87323BC59 /* WidgetComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetComposerView.swift; sourceTree = "<group>"; };
+			2342B5A7AB119105A53613D9 /* ShosFruitsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShosFruitsWidget.swift; sourceTree = "<group>"; };
+			E80C5A9A967CC274FC96A8AE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+			D505A4BC149B8335ACFE0BE9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = plist; path = Info.plist; sourceTree = "<group>"; };
+			E313D9B08D2959D5C2473DA7 /* ShosFruits.entitlements */ = {isa = PBXFileReference; lastKnownFileType = entitlements; path = ShosFruits.entitlements; sourceTree = "<group>"; };
+			D947149DC0BD805386947951 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = plist; path = Info.plist; sourceTree = "<group>"; };
+			5482228B6CE2A007C3C108DE /* ShosFruitsWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = entitlements; path = ShosFruitsWidget.entitlements; sourceTree = "<group>"; };
+			8AA41B804BFA7E38758C2833 /* ExportOptions.plist */ = {isa = PBXFileReference; lastKnownFileType = plist; path = ExportOptions.plist; sourceTree = "<group>"; };
+			96DA47688C443AB380616631 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = text; path = README.md; sourceTree = "<group>"; };
+			01B58020D91A772106E2C5ED /* RESEARCH.md */ = {isa = PBXFileReference; lastKnownFileType = text; path = RESEARCH.md; sourceTree = "<group>"; };
+			D9DB68A9B2FFD021D0E2CC63 /* ShosFruits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShosFruits.app; sourceTree = BUILT_PRODUCTS_DIR; };
+			9F15A53495F68D667FEACD6C /* ShosFruitsWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShosFruitsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		/* End PBXFileReference section */
+
+		/* Begin PBXFrameworksBuildPhase section */
+			3E2DC9C5976C4288F7002C67 /* Frameworks */ = {
+				isa = PBXFrameworksBuildPhase;
+				buildActionMask = 2147483647;
+				files = (
+				);
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+			FECA3CD3DC124AB2EEDFE1C2 /* Frameworks */ = {
+				isa = PBXFrameworksBuildPhase;
+				buildActionMask = 2147483647;
+				files = (
+				);
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+		/* End PBXFrameworksBuildPhase section */
+
+		/* Begin PBXGroup section */
+			09ABB7A49A38DF6DCF423DC8 /* ShosFruits */ = {
+				isa = PBXGroup;
+				children = (
+					A4CAAC81CEC72B4E442517F0 /* ShosFruits */,
+					BF86F84A0CCF2EA35F92E87A /* ShosFruitsWidget */,
+					91A21C610C186CEE63C4ECDF /* Config */,
+					96DA47688C443AB380616631 /* README.md */,
+					01B58020D91A772106E2C5ED /* RESEARCH.md */,
+					F54CD936E573369F98BA3613 /* Products */,
+				);
+			};
+			A4CAAC81CEC72B4E442517F0 /* ShosFruits */ = {
+				isa = PBXGroup;
+				children = (
+					94924336872BDB42C74D44EF /* ShosFruitsApp.swift */,
+					33FB5F69C107081605FAFA7F /* Core */,
+					85014B985789AC5E5E650BC7 /* Features */,
+					C1F13B2A74FB4DE28E68A691 /* Resources */,
+				);
+				path = ShosFruits;
+			};
+			33FB5F69C107081605FAFA7F /* Core */ = {
+				isa = PBXGroup;
+				children = (
+					F3DF85FEB5105C5D52FE0A15 /* AppModel.swift */,
+					DFAE9125C3E23B52552A5FC6 /* Capabilities.swift */,
+					54408A625A39CFE48E89D54C /* DeviceInfo.swift */,
+					BD16D4BED2895F98A33011EF /* DeviceSnapshot.swift */,
+					618AB327E269546A347EF695 /* Diagnostics.swift */,
+					EED43A8A2175B949F45CEAD2 /* Storage.swift */,
+					8FFAA9AD37BBFDC4C5D8D58E /* Theme.swift */,
+					7FEACA42C056750B8E0E53ED /* Plugin */,
+				);
+				path = Core;
+			};
+			7FEACA42C056750B8E0E53ED /* Plugin */ = {
+				isa = PBXGroup;
+				children = (
+					453C66BA457685FBBDE098A7 /* PluginRegistry.swift */,
+				);
+				path = Plugin;
+			};
+			85014B985789AC5E5E650BC7 /* Features */ = {
+				isa = PBXGroup;
+				children = (
+					59273282AA4F8E8343A0E4CD /* HomeView.swift */,
+					326017DEED7B55B7F323C316 /* SettingsView.swift */,
+					B9A86D247C5101DAFDEE4A74 /* StudioView.swift */,
+					4256BA3D807BC723EEAF0349 /* SystemView.swift */,
+					064369158ADE85D9A3EA54FF /* Wallpapers */,
+					4473FD4D69032B880A078D06 /* Icons */,
+					11573DDE1DAD6E34C80AAAC4 /* Fonts */,
+					F298B237DE72D00B0BBE7351 /* Files */,
+					705179C5256AE405A50C58DF /* Diagnostics */,
+					780CCEBEE24E3E542A604ECF /* Widgets */,
+				);
+				path = Features;
+			};
+			064369158ADE85D9A3EA54FF /* Wallpapers */ = {
+				isa = PBXGroup;
+				children = (
+					C9D43F2E92B5AC4211223A67 /* ImageExporter.swift */,
+					2DC835BD0CAF618A10E29EAE /* WallpaperDesign.swift */,
+					DF6318351CF157830E7A0AE2 /* WallpaperRenderer.swift */,
+					FED4F83A3F650183D3EB1737 /* WallpaperStudioView.swift */,
+				);
+				path = Wallpapers;
+			};
+			4473FD4D69032B880A078D06 /* Icons */ = {
+				isa = PBXGroup;
+				children = (
+					36D360755C9D929C0D590670 /* IconSheet.swift */,
+					FD9E0872B860C0E839E78B2F /* IconStudioView.swift */,
+				);
+				path = Icons;
+			};
+			11573DDE1DAD6E34C80AAAC4 /* Fonts */ = {
+				isa = PBXGroup;
+				children = (
+					5231DBA807B61793C1492AE2 /* FontLabView.swift */,
+				);
+				path = Fonts;
+			};
+			F298B237DE72D00B0BBE7351 /* Files */ = {
+				isa = PBXGroup;
+				children = (
+					76E5D9A5AE511F3882F679F6 /* BundleArchiver.swift */,
+					C53DC7BAD9C8EE380B4A8F75 /* FileWorkshopView.swift */,
+				);
+				path = Files;
+			};
+			705179C5256AE405A50C58DF /* Diagnostics */ = {
+				isa = PBXGroup;
+				children = (
+					923286D9A5112C4EDA322322 /* DiagnosticsView.swift */,
+				);
+				path = Diagnostics;
+			};
+			780CCEBEE24E3E542A604ECF /* Widgets */ = {
+				isa = PBXGroup;
+				children = (
+					70E13DDA94EA8CB87323BC59 /* WidgetComposerView.swift */,
+				);
+				path = Widgets;
+			};
+			C1F13B2A74FB4DE28E68A691 /* Resources */ = {
+				isa = PBXGroup;
+				children = (
+					E80C5A9A967CC274FC96A8AE /* Assets.xcassets */,
+					D505A4BC149B8335ACFE0BE9 /* Info.plist */,
+					E313D9B08D2959D5C2473DA7 /* ShosFruits.entitlements */,
+				);
+				path = Resources;
+			};
+			BF86F84A0CCF2EA35F92E87A /* ShosFruitsWidget */ = {
+				isa = PBXGroup;
+				children = (
+					2342B5A7AB119105A53613D9 /* ShosFruitsWidget.swift */,
+					D947149DC0BD805386947951 /* Info.plist */,
+					5482228B6CE2A007C3C108DE /* ShosFruitsWidget.entitlements */,
+				);
+				path = ShosFruitsWidget;
+			};
+			91A21C610C186CEE63C4ECDF /* Config */ = {
+				isa = PBXGroup;
+				children = (
+					8AA41B804BFA7E38758C2833 /* ExportOptions.plist */,
+				);
+				path = Config;
+			};
+			F54CD936E573369F98BA3613 /* Products */ = {
+				isa = PBXGroup;
+				children = (
+					D9DB68A9B2FFD021D0E2CC63 /* ShosFruits.app */,
+					9F15A53495F68D667FEACD6C /* ShosFruitsWidget.appex */,
+				);
+				sourceTree = BUILT_PRODUCTS_DIR;
+			};
+		/* End PBXGroup section */
+
+		/* Begin PBXNativeTarget section */
+			8223EA5A5083AF01A44EED69 /* ShosFruits */ = {
+				isa = PBXNativeTarget;
+				buildConfigurationList = 5CC9AD9D004D04D1C3881055 /* Build configuration list for PBXNativeTarget "ShosFruits" */;
+				buildPhases = (
+					58E8441E50C1E45517DFD8EC /* Sources */,
+					3E2DC9C5976C4288F7002C67 /* Frameworks */,
+					D222E2D878CFA45A8525DBBA /* Resources */,
+					448E93691EAE541F630B43CA /* Embed Foundation Extensions */,
+				);
+				buildRules = (
+				);
+				dependencies = (
+					3C75670CC08EA9569FE7CFF3 /* PBXTargetDependency */,
+				);
+				name = ShosFruits;
+				productName = ShosFruits;
+				productReference = D9DB68A9B2FFD021D0E2CC63 /* ShosFruits.app */;
+				productType = "com.apple.product-type.application";
+			};
+			60F5157E8745004F1824BC8D /* ShosFruitsWidget */ = {
+				isa = PBXNativeTarget;
+				buildConfigurationList = 25884B6F8A78D9E33FB08CBD /* Build configuration list for PBXNativeTarget "ShosFruitsWidget" */;
+				buildPhases = (
+					53755CBF6DCB954BC748FBB3 /* Sources */,
+					FECA3CD3DC124AB2EEDFE1C2 /* Frameworks */,
+					BE9928D49D161AF7BF4D29EA /* Resources */,
+				);
+				buildRules = (
+				);
+				dependencies = (
+				);
+				name = ShosFruitsWidget;
+				productName = ShosFruitsWidget;
+				productReference = 9F15A53495F68D667FEACD6C /* ShosFruitsWidget.appex */;
+				productType = "com.apple.product-type.app-extension";
+			};
+		/* End PBXNativeTarget section */
+
+		/* Begin PBXProject section */
+			398603173549157A8D852C15 /* Project object */ = {
+				isa = PBXProject;
+				attributes = {
+					BuildIndependentTargetsInParallel = 1;
+					LastSwiftUpdateCheck = 1500;
+					LastUpgradeCheck = 1500;
+					TargetAttributes = {
+						8223EA5A5083AF01A44EED69 = {
+							CreatedOnToolsVersion = 15.0;
+						};
+						60F5157E8745004F1824BC8D = {
+							CreatedOnToolsVersion = 15.0;
+						};
+					};
+				};
+				buildConfigurationList = 37928145B18B5DBA39E2513D /* Build configuration list for PBXProject "ShosFruits" */;
+				compatibilityVersion = "Xcode 14.0";
+				developmentRegion = en;
+				hasScannedForEncodings = 0;
+				knownRegions = (
+					en,
+					Base,
+				);
+				mainGroup = 09ABB7A49A38DF6DCF423DC8;
+				productRefGroup = F54CD936E573369F98BA3613 /* Products */;
+				projectDirPath = "";
+				projectRoot = "";
+				targets = (
+					8223EA5A5083AF01A44EED69 /* ShosFruits */,
+					60F5157E8745004F1824BC8D /* ShosFruitsWidget */,
+				);
+			};
+		/* End PBXProject section */
+
+		/* Begin PBXResourcesBuildPhase section */
+			D222E2D878CFA45A8525DBBA /* Resources */ = {
+				isa = PBXResourcesBuildPhase;
+				buildActionMask = 2147483647;
+				files = (
+					2F636665BA3BD773D5893A7A /* Assets.xcassets in Resources */,
+				);
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+			BE9928D49D161AF7BF4D29EA /* Resources */ = {
+				isa = PBXResourcesBuildPhase;
+				buildActionMask = 2147483647;
+				files = (
+				);
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+		/* End PBXResourcesBuildPhase section */
+
+		/* Begin PBXSourcesBuildPhase section */
+			58E8441E50C1E45517DFD8EC /* Sources */ = {
+				isa = PBXSourcesBuildPhase;
+				buildActionMask = 2147483647;
+				files = (
+					7021910FF99E94770B788247 /* ShosFruitsApp.swift in Sources */,
+					A3E32BF6D93EFD66D8ED2C93 /* AppModel.swift in Sources */,
+					FAB02B9F2FBE73BC9B51CBD2 /* Capabilities.swift in Sources */,
+					8D7CA0728A3D54CBBACED47C /* DeviceInfo.swift in Sources */,
+					58CA86DDC719F6467A2062F4 /* DeviceSnapshot.swift in Sources */,
+					B2BF13150C6D279C69A5443D /* Diagnostics.swift in Sources */,
+					74608CEACC85DA516F4A9800 /* Storage.swift in Sources */,
+					75EFEBA292358E2A05C5C4F9 /* Theme.swift in Sources */,
+					D152FFFE8E10963652B490D3 /* PluginRegistry.swift in Sources */,
+					79A7F1E64F8C1723B9C9FE93 /* HomeView.swift in Sources */,
+					68C39DD8104E4DCB1AE85ACE /* SettingsView.swift in Sources */,
+					2CA634AD96AEBB1ECC43E5F8 /* StudioView.swift in Sources */,
+					0763B3D299057505687E0CB4 /* SystemView.swift in Sources */,
+					B1477904D1036C03CC8C0F6A /* DiagnosticsView.swift in Sources */,
+					F06416206DA38E00530EA913 /* BundleArchiver.swift in Sources */,
+					C456CAC7D02C6C4D7B4209DB /* FileWorkshopView.swift in Sources */,
+					588043C209A67DFFB3A7F9DC /* FontLabView.swift in Sources */,
+					E41ACFD4842194D96D9DF4AD /* IconSheet.swift in Sources */,
+					BF5279D27818E12F503181EA /* IconStudioView.swift in Sources */,
+					2E0E890E492B497AB7144EB8 /* ImageExporter.swift in Sources */,
+					76ACF4A169231C3466C23C3B /* WallpaperDesign.swift in Sources */,
+					B7E29130E2FAA2564BAD1903 /* WallpaperRenderer.swift in Sources */,
+					592E61BC3B62FCA714BCCAF8 /* WallpaperStudioView.swift in Sources */,
+					C8F5E82424C4B9DE0B3E0CF1 /* WidgetComposerView.swift in Sources */,
+				);
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+			53755CBF6DCB954BC748FBB3 /* Sources */ = {
+				isa = PBXSourcesBuildPhase;
+				buildActionMask = 2147483647;
+				files = (
+					F511F033C016A16057F9C783 /* ShosFruitsWidget.swift in Sources */,
+				);
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+		/* End PBXSourcesBuildPhase section */
+
+		/* Begin PBXTargetDependency section */
+			3C75670CC08EA9569FE7CFF3 /* PBXTargetDependency */ = {
+				isa = PBXTargetDependency;
+				target = 60F5157E8745004F1824BC8D /* ShosFruitsWidget */;
+				targetProxy = 30FBEFBDC2742D4E789C0B75 /* PBXContainerItemProxy */;
+			};
+		/* End PBXTargetDependency section */
+
+		/* Begin XCBuildConfiguration section */
+			364E6E4E714CC9FF440D5A03 /* Debug */ = {
+				isa = XCBuildConfiguration;
+				buildSettings = {
+					ALWAYS_SEARCH_USER_PATHS = NO;
+					CLANG_ANALYZER_NONNULL = YES;
+					CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+					CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+					CLANG_ENABLE_MODULES = YES;
+					CLANG_ENABLE_OBJC_ARC = YES;
+					CLANG_ENABLE_OBJC_WEAK = YES;
+					CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+					CLANG_WARN_BOOL_CONVERSION = YES;
+					CLANG_WARN_COMMA = YES;
+					CLANG_WARN_CONSTANT_CONVERSION = YES;
+					CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+					CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+					CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+					CLANG_WARN_EMPTY_BODY = YES;
+					CLANG_WARN_ENUM_CONVERSION = YES;
+					CLANG_WARN_INFINITE_RECURSION = YES;
+					CLANG_WARN_INT_CONVERSION = YES;
+					CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+					CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+					CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+					CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+					CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+					CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+					CLANG_WARN_STRICT_PROTOTYPES = YES;
+					CLANG_WARN_SUSPICIOUS_MOVE = YES;
+					CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+					CLANG_WARN_UNREACHABLE_CODE = YES;
+					CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+					COPY_PHASE_STRIP = NO;
+					DEBUG_INFORMATION_FORMAT = dwarf;
+					ENABLE_STRICT_OBJC_MSGSEND = YES;
+					ENABLE_TESTABILITY = YES;
+					ENABLE_USER_SCRIPT_SANDBOXING = YES;
+					GCC_C_LANGUAGE_STANDARD = gnu17;
+					GCC_NO_COMMON_BLOCKS = YES;
+					GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+					GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+					GCC_WARN_UNDECLARED_SELECTOR = YES;
+					GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+					GCC_WARN_UNUSED_FUNCTION = YES;
+					GCC_WARN_UNUSED_VARIABLE = YES;
+					IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+					LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+					MTL_FAST_MATH = YES;
+					SDKROOT = iphoneos;
+					SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+					SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				};
+				name = Debug;
+			};
+			2B8623BE8E0F4C424CA04256 /* Release */ = {
+				isa = XCBuildConfiguration;
+				buildSettings = {
+					ALWAYS_SEARCH_USER_PATHS = NO;
+					CLANG_ANALYZER_NONNULL = YES;
+					CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+					CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+					CLANG_ENABLE_MODULES = YES;
+					CLANG_ENABLE_OBJC_ARC = YES;
+					CLANG_ENABLE_OBJC_WEAK = YES;
+					CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+					CLANG_WARN_BOOL_CONVERSION = YES;
+					CLANG_WARN_COMMA = YES;
+					CLANG_WARN_CONSTANT_CONVERSION = YES;
+					CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+					CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+					CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+					CLANG_WARN_EMPTY_BODY = YES;
+					CLANG_WARN_ENUM_CONVERSION = YES;
+					CLANG_WARN_INFINITE_RECURSION = YES;
+					CLANG_WARN_INT_CONVERSION = YES;
+					CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+					CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+					CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+					CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+					CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+					CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+					CLANG_WARN_STRICT_PROTOTYPES = YES;
+					CLANG_WARN_SUSPICIOUS_MOVE = YES;
+					CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+					CLANG_WARN_UNREACHABLE_CODE = YES;
+					CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+					COPY_PHASE_STRIP = NO;
+					DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+					ENABLE_NS_ASSERTIONS = NO;
+					ENABLE_STRICT_OBJC_MSGSEND = YES;
+					ENABLE_USER_SCRIPT_SANDBOXING = YES;
+					GCC_C_LANGUAGE_STANDARD = gnu17;
+					GCC_NO_COMMON_BLOCKS = YES;
+					GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+					GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+					GCC_WARN_UNDECLARED_SELECTOR = YES;
+					GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+					GCC_WARN_UNUSED_FUNCTION = YES;
+					GCC_WARN_UNUSED_VARIABLE = YES;
+					IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+					LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+					MTL_FAST_MATH = YES;
+					SDKROOT = iphoneos;
+					SWIFT_COMPILATION_MODE = wholemodule;
+					VALIDATE_PRODUCT = YES;
+				};
+				name = Release;
+			};
+			660D1EE7426F785204C49083 /* Debug */ = {
+				isa = XCBuildConfiguration;
+				buildSettings = {
+					ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+					ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+					CODE_SIGN_ENTITLEMENTS = ShosFruits/Resources/ShosFruits.entitlements;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 2;
+					ENABLE_PREVIEWS = YES;
+					GENERATE_INFOPLIST_FILE = NO;
+					INFOPLIST_FILE = ShosFruits/Resources/Info.plist;
+					IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+					LD_RUNPATH_SEARCH_PATHS = (
+					    "$(inherited)",
+					    "@executable_path/Frameworks",
+					);
+					MARKETING_VERSION = 2.0;
+					PRODUCT_BUNDLE_IDENTIFIER = com.shosfruits.app;
+					PRODUCT_NAME = "$(TARGET_NAME)";
+					SWIFT_EMIT_LOC_STRINGS = YES;
+					SWIFT_VERSION = 5.0;
+					TARGETED_DEVICE_FAMILY = "1,2";
+				};
+				name = Debug;
+			};
+			C58277CBE4E8206050D1D48F /* Release */ = {
+				isa = XCBuildConfiguration;
+				buildSettings = {
+					ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+					ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+					CODE_SIGN_ENTITLEMENTS = ShosFruits/Resources/ShosFruits.entitlements;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 2;
+					ENABLE_PREVIEWS = YES;
+					GENERATE_INFOPLIST_FILE = NO;
+					INFOPLIST_FILE = ShosFruits/Resources/Info.plist;
+					IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+					LD_RUNPATH_SEARCH_PATHS = (
+					    "$(inherited)",
+					    "@executable_path/Frameworks",
+					);
+					MARKETING_VERSION = 2.0;
+					PRODUCT_BUNDLE_IDENTIFIER = com.shosfruits.app;
+					PRODUCT_NAME = "$(TARGET_NAME)";
+					SWIFT_EMIT_LOC_STRINGS = YES;
+					SWIFT_VERSION = 5.0;
+					TARGETED_DEVICE_FAMILY = "1,2";
+				};
+				name = Release;
+			};
+			DB4DE04D29306601C2AA41CE /* Debug */ = {
+				isa = XCBuildConfiguration;
+				buildSettings = {
+					CODE_SIGN_ENTITLEMENTS = ShosFruitsWidget/ShosFruitsWidget.entitlements;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 2;
+					GENERATE_INFOPLIST_FILE = NO;
+					INFOPLIST_FILE = ShosFruitsWidget/Info.plist;
+					IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+					LD_RUNPATH_SEARCH_PATHS = (
+					    "$(inherited)",
+					    "@executable_path/Frameworks",
+					    "@executable_path/../../Frameworks",
+					);
+					MARKETING_VERSION = 2.0;
+					PRODUCT_BUNDLE_IDENTIFIER = com.shosfruits.app.widget;
+					PRODUCT_NAME = "$(TARGET_NAME)";
+					SKIP_INSTALL = YES;
+					SWIFT_EMIT_LOC_STRINGS = YES;
+					SWIFT_VERSION = 5.0;
+					TARGETED_DEVICE_FAMILY = "1,2";
+				};
+				name = Debug;
+			};
+			B3EC77A2D5FEEBA6AB400075 /* Release */ = {
+				isa = XCBuildConfiguration;
+				buildSettings = {
+					CODE_SIGN_ENTITLEMENTS = ShosFruitsWidget/ShosFruitsWidget.entitlements;
+					CODE_SIGN_STYLE = Automatic;
+					CURRENT_PROJECT_VERSION = 2;
+					GENERATE_INFOPLIST_FILE = NO;
+					INFOPLIST_FILE = ShosFruitsWidget/Info.plist;
+					IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+					LD_RUNPATH_SEARCH_PATHS = (
+					    "$(inherited)",
+					    "@executable_path/Frameworks",
+					    "@executable_path/../../Frameworks",
+					);
+					MARKETING_VERSION = 2.0;
+					PRODUCT_BUNDLE_IDENTIFIER = com.shosfruits.app.widget;
+					PRODUCT_NAME = "$(TARGET_NAME)";
+					SKIP_INSTALL = YES;
+					SWIFT_EMIT_LOC_STRINGS = YES;
+					SWIFT_VERSION = 5.0;
+					TARGETED_DEVICE_FAMILY = "1,2";
+				};
+				name = Release;
+			};
+		/* End XCBuildConfiguration section */
+
+		/* Begin XCConfigurationList section */
+			37928145B18B5DBA39E2513D /* Build configuration list for PBXProject "ShosFruits" */ = {
+				isa = XCConfigurationList;
+				buildConfigurations = (
+					364E6E4E714CC9FF440D5A03 /* Debug */,
+					2B8623BE8E0F4C424CA04256 /* Release */,
+				);
+				defaultConfigurationIsVisible = 0;
+				defaultConfigurationName = Release;
+			};
+			5CC9AD9D004D04D1C3881055 /* Build configuration list for PBXNativeTarget "ShosFruits" */ = {
+				isa = XCConfigurationList;
+				buildConfigurations = (
+					660D1EE7426F785204C49083 /* Debug */,
+					C58277CBE4E8206050D1D48F /* Release */,
+				);
+				defaultConfigurationIsVisible = 0;
+				defaultConfigurationName = Release;
+			};
+			25884B6F8A78D9E33FB08CBD /* Build configuration list for PBXNativeTarget "ShosFruitsWidget" */ = {
+				isa = XCConfigurationList;
+				buildConfigurations = (
+					DB4DE04D29306601C2AA41CE /* Debug */,
+					B3EC77A2D5FEEBA6AB400075 /* Release */,
+				);
+				defaultConfigurationIsVisible = 0;
+				defaultConfigurationName = Release;
+			};
+		/* End XCConfigurationList section */
+	};
+	rootObject = 398603173549157A8D852C15 /* Project object */;
+}
