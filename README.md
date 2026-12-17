@@ -44,6 +44,13 @@ the visual motif.
 
 ## Build
 
+**CI is green.** `.github/workflows/ios-unsigned.yml` compiles the project on a
+`macos-15` runner without any Apple account and uploads `ShosFruits-unsigned.zip`.
+The signed workflow produces an installable `.ipa` once the five secrets in
+[GITHUB_BUILD.md](GITHUB_BUILD.md) are set.
+
+### Local
+
 ```bash
 python3 scripts/gen_project.py     # regenerate ShosFruits.xcodeproj from the file lists
 bash    scripts/verify.sh          # structural checks that run without Xcode

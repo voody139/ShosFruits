@@ -18,6 +18,12 @@ The unsigned job works today. The signed job is gated on the paid Apple
 membership; there is no way around that, because only Apple issues the
 certificates Xcode needs to sign.
 
+> **Runner note:** the workflows use `runs-on: macos-15`. `macos-14` is rejected
+> for some accounts with *"The configuration 'macos-14-arm64-us-default' is not
+> supported"*, and the job is cancelled before the first step. If `macos-15`
+> ever stops working, the error appears as an annotation on the cancelled run,
+> not in the log — check the run page, not the step output.
+
 ---
 
 ## Step 1 — push the repository
@@ -71,15 +77,20 @@ compiles, and it can be signed later with `codesign` on any Mac.
 
 ### If it fails
 
-Open the failed step. The two errors you are most likely to see, and what they
-mean:
+Open the failed step. The errors you are most likely to see, and what they
+mean — the first four were all hit and fixed while bringing this repo up:
 
 | Error | Meaning | Fix |
 |---|---|---|
-| `No signing certificate "iOS Development" found` | signing was not disabled | make sure the workflow passes `CODE_SIGNING_ALLOWED=NO` — it already does; check you ran the *unsigned* workflow, not the signed one |
-| `xcodebuild: error: Unable to find a destination` | destination string typo | must be exactly `generic/platform=iOS` |
-| `error: cannot find 'X' in scope` | a real compile error in my Swift | send me the step log; it is a one-line fix |
-| `403` on artifact upload | free storage quota | delete old artifacts from previous runs |
+| `The configuration 'macos-14-arm64-us-default' is not supported` | runner label not available for your account | the job is cancelled in under a second and shows **no steps**; switch `runs-on` to `macos-15` |
+| `xcodebuild: error: Unable to read project ... damaged ... parse error` | `project.pbxproj` is not a valid OpenStep plist — usually an unquoted `<group>` | run `python3 scripts/check_pbxproj.py`, it names the line |
+| `None of the input catalogs contained a matching ... set named "AppIcon"` | the asset catalogue path resolved one level short, or the icon manifest has no `filename` | `bash scripts/verify.sh` checks 8 and 9 catch both |
+| `value of optional type 'String?' must be unwrapped` | a real Swift type error | the compiler names file and line; fix and push |
+| `No signing certificate "iOS Development" found` | you ran the signed workflow without secrets | use the *unsigned* workflow, or follow step 3 |
+| `403` on artifact upload | artifact storage quota | delete old artifacts from previous runs |
+
+`bash scripts/verify.sh` runs nine checks and needs no macOS. It catches the
+first three classes above before CI ever sees them.
 
 ---
 
