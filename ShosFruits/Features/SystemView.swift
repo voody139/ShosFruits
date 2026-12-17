@@ -141,7 +141,7 @@ struct SelfInspectionView: View {
                 Card {
                     SectionHeader(title: "Identity")
                     StatRow(label: "Name", value: bundle.displayName)
-                    StatRow(label: "Bundle", value: bundle.bundleIdentifier)
+                    StatRow(label: "Bundle", value: bundle.bundleIdentifier ?? "—")
                     StatRow(label: "Version",
                             value: (bundle.shortVersion) + " (" + (bundle.buildVersion) + ")")
                     StatRow(label: "Min iOS", value: minSystem)
@@ -185,13 +185,14 @@ struct SelfInspectionView: View {
     }
 
     private func path(_ name: String) -> some View {
-        let url: URL? = switch name {
+        let url: URL = switch name {
         case "Documents": FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         case "Caches": FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         default: FileManager.default.temporaryDirectory
         }
-        return StatRow(label: name, value: url?.path.replacingOccurrences(
-            of: NSHomeDirectory(), with: "~") ?? "—")
+        // Collapse the simulator/device home prefix so the row stays short.
+        let shown = url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+        return StatRow(label: name, value: shown)
     }
 }
 
