@@ -172,53 +172,10 @@ private struct CellEditorSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    HStack {
-                        Spacer()
-                        IconTileView(cell: draft, style: .glass, cornerRadius: 18, side: 76)
-                        Spacer()
-                    }
-                    .listRowBackground(Color.clear)
-                }
-
-                Section("Label") {
-                    TextField("Label", text: $draft.label)
-                }
-
-                Section("Tint") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
-                                             count: 6), spacing: 10) {
-                        ForEach(tints, id: \.self) { tint in
-                            Button { draft.tintHex = tint.resolvedHex } label: {
-                                Circle().fill(tint)
-                                    .frame(height: 30)
-                                    .overlay(Circle().strokeBorder(
-                                        draft.tint == tint ? .primary : .clear, lineWidth: 2))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .listRowBackground(Color.clear)
-                }
-
-                Section("Symbol") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 8),
-                                             count: 5), spacing: 8) {
-                        ForEach(IconSheetDesign.symbolChoices, id: \.self) { symbol in
-                            Button { draft.symbol = symbol } label: {
-                                Image(systemName: symbol)
-                                    .font(.system(size: 17))
-                                    .frame(width: 44, height: 40)
-                                    .foregroundStyle(draft.symbol == symbol
-                                                     ? Color.accentColor : .secondary)
-                                    .background(Color.primary.opacity(0.06),
-                                                in: RoundedRectangle(cornerRadius: 9))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .listRowBackground(Color.clear)
-                }
+                previewSection
+                labelSection
+                tintSection
+                symbolSection
             }
             .navigationTitle("Edit cell")
             .navigationBarTitleDisplayMode(.inline)
@@ -232,6 +189,80 @@ private struct CellEditorSheet: View {
                 }
             }
         }
+    }
+
+    private var previewSection: some View {
+        Section {
+            HStack {
+                Spacer()
+                IconTileView(cell: draft, style: .glass, cornerRadius: 18, side: 76)
+                Spacer()
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    private var labelSection: some View {
+        Section("Label") {
+            TextField("Label", text: $draft.label)
+        }
+    }
+
+    private var tintSection: some View {
+        Section("Tint") {
+            tintGrid
+        }
+    }
+
+    private var tintGrid: some View {
+        LazyVGrid(columns: tintColumns, spacing: 10) {
+            ForEach(tints, id: \.self) { tint in
+                Button { draft.tintHex = tint.resolvedHex } label: {
+                    Circle().fill(tint)
+                        .frame(height: 30)
+                        .overlay(Circle().strokeBorder(
+                            draft.tint == tint ? .primary : .clear, lineWidth: 2))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    private var tintColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
+    }
+
+    private var symbolSection: some View {
+        Section("Symbol") {
+            symbolGrid
+        }
+    }
+
+    private var symbolGrid: some View {
+        LazyVGrid(columns: symbolColumns, spacing: 8) {
+            ForEach(IconSheetDesign.symbolChoices, id: \.self) { symbol in
+                Button { draft.symbol = symbol } label: {
+                    symbolButton(symbol)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    private var symbolColumns: [GridItem] {
+        Array(repeating: GridItem(.fixed(44), spacing: 8), count: 5)
+    }
+
+    private func symbolButton(_ symbol: String) -> some View {
+        let selected = draft.symbol == symbol
+        return Image(systemName: symbol)
+            .font(.system(size: 17))
+            .frame(width: 44, height: 40)
+            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+            .background(Color.primary.opacity(0.06),
+                        in: RoundedRectangle(cornerRadius: 9))
     }
 }
 
