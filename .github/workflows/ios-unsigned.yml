@@ -72,16 +72,16 @@ jobs:
           APP="build/Build/Products/Release-iphoneos/ShosFruits.app"
           test -d "$APP" || { echo "::error::No .app produced"; exit 1; }
 
-          mkdir -p out/Payload
+          # Both output directories must exist before the first zip runs.
+          mkdir -p out/Payload unsigned
           cp -R "$APP" out/Payload/
 
           # 1. A .ipa-shaped archive: Payload/ShosFruits.app. Unsigned, so iOS
           #    will refuse it until it is signed, but the layout is correct and
-          #    some analysis tools and resign scripts accept exactly this.
+          #    resign scripts and analysis tools accept exactly this.
           ( cd out && zip -qry "../unsigned/ShosFruits-unsigned.ipa" Payload )
 
           # 2. The bare bundle, for inspection and for manual signing.
-          mkdir -p unsigned
           ( cd out/Payload && zip -qry "../../unsigned/ShosFruits-unsigned.zip" ShosFruits.app )
 
           echo "### Unsigned build" >> "$GITHUB_STEP_SUMMARY"
