@@ -23,7 +23,6 @@ final class AppModel {
     private let monitor: DiagnosticsMonitor
 
     init() {
-        Self.shared = self
         let storage = WorkshopStorage()
         self.storage = storage
         self.settings = Settings.load()
@@ -32,6 +31,10 @@ final class AppModel {
         self.diagnostics = Diagnostics.snapshot()
         self.plugins = PluginRegistry.builtIn()
         self.monitor = DiagnosticsMonitor()
+
+        // All stored properties are initialised above, so publishing the shared
+        // reference here is safe.
+        Self.shared = self
 
         monitor.onUpdate = { [weak self] snap in
             self?.diagnostics = snap
