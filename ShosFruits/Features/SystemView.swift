@@ -1,187 +1,192 @@
 import SwiftUI
 
-/// System tab: diagnostics entry, capability matrix, plugin state and the
-/// app's own self-inspection.
+/// System tab: plain list of inspection tools.
 struct SystemView: View {
-    @Environment(AppModel.self) private var app
-
     var body: some View {
-        StudioScreen(title: "System",
-                     subtitle: "what this build is allowed to touch") {
-            NavigationLink { DiagnosticsView() } label: {
-                tile("Diagnostics", "Live battery, thermal, memory and a report",
-                     "waveform.path.ecg", Theme.cyan)
-            }
-            .buttonStyle(.plain)
-
-            NavigationLink { CapabilityExplorerView() } label: {
-                tile("Capability Explorer", "The full public-vs-privileged matrix",
-                     "checklist", Theme.warning)
-            }
-            .buttonStyle(.plain)
-
-            NavigationLink { PluginInspectorView() } label: {
-                tile("Modules", "Enable or disable a module, inspect its contract",
-                     "puzzlepiece.extension", Theme.accent)
-            }
-            .buttonStyle(.plain)
-
-            NavigationLink { SelfInspectionView() } label: {
-                tile("Self inspection", "This process: bundle, memory, entitlements",
-                     "magnifyingglass", Theme.danger)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func tile(_ title: String, _ subtitle: String,
-                      _ symbol: String, _ tint: Color) -> some View {
-        Card(padding: Theme.space3) {
-            HStack(spacing: Theme.space3) {
-                Image(systemName: symbol)
-                    .font(.system(size: 18))
-                    .frame(width: 40, height: 40)
-                    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
-                    .foregroundStyle(tint)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(subtitle)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.textTertiary)
-                        .lineLimit(2)
+        List {
+            Section {
+                NavigateRow(destination: DiagnosticsView()) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Diagnostics")
+                            Text("Live battery, thermal, memory and a report")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        IconTile("waveform.path.ecg", .red)
+                    }
                 }
-                Spacer(minLength: 6)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.textTertiary)
+
+                NavigateRow(destination: CapabilityExplorerView()) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Capability Explorer")
+                            Text("The full public-vs-privileged matrix")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        IconTile("checklist", .orange)
+                    }
+                }
+
+                NavigateRow(destination: PluginInspectorView()) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Modules")
+                            Text("Enable or disable a module, inspect its contract")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        IconTile("puzzlepiece.extension", .blue)
+                    }
+                }
+
+                NavigateRow(destination: SelfInspectionView()) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Self inspection")
+                            Text("This process: bundle, memory, entitlements")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        IconTile("magnifyingglass", .purple)
+                    }
+                }
             }
         }
+        .navigationTitle("System")
     }
 }
 
-/// Module inspector: proves the registry is live, not decorative.
+/// Square rounded icon tile, the pattern Settings.app uses for every row icon.
+private struct IconTile: View {
+    let symbol: String
+    let tint: Color
+
+    init(_ symbol: String, _ tint: Color) {
+        self.symbol = symbol
+        self.tint = tint
+    }
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(tint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+    }
+}
+
+/// Module inspector.
 struct PluginInspectorView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.space3) {
-                SectionHeader(title: "Registry",
-                              subtitle: "\(app.plugins.modules.count) modules loaded")
+        List {
+            Section {
                 ForEach(app.plugins.modules, id: \.id) { plugin in
-                    Card(padding: Theme.space3) {
-                        HStack(spacing: Theme.space3) {
-                            Image(systemName: plugin.symbol)
-                                .font(.system(size: 15))
-                                .frame(width: 34, height: 34)
-                                .background(Theme.panelRaised,
-                                            in: RoundedRectangle(cornerRadius: 9))
-                                .foregroundStyle(Theme.accent)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(plugin.title)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Theme.textPrimary)
-                                Text(plugin.id)
-                                    .font(Theme.mono(9))
-                                    .foregroundStyle(Theme.textTertiary)
-                            }
-                            Spacer(minLength: 4)
-                            Toggle("", isOn: Binding(
-                                get: { app.plugins.isEnabled(plugin) },
-                                set: { app.plugins.setEnabled($0, for: plugin) }
-                            ))
-                            .labelsHidden()
-                            .tint(Theme.accent)
+                    HStack(spacing: 12) {
+                        Image(systemName: plugin.symbol)
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 26)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(plugin.title)
+                            Text(plugin.id)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.tertiary)
                         }
+                        Spacer(minLength: 4)
+                        Toggle("", isOn: Binding(
+                            get: { app.plugins.isEnabled(plugin) },
+                            set: { app.plugins.setEnabled($0, for: plugin) }
+                        ))
+                        .labelsHidden()
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: {
+                Text("Registry")
+            } footer: {
+                Text("\(app.plugins.modules.count) modules loaded, \(app.plugins.enabledModules.count) enabled. A .shosplugin file in Documents/Plugins adds an entry — it is declarative JSON, no code loading.")
+            }
 
-                        Text(plugin.summary)
-                            .font(.system(size: 11))
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        HStack(spacing: 6) {
-                            Pill(text: plugin.kind.rawValue,
-                                 tint: Theme.cyan)
+            Section("Details") {
+                ForEach(app.plugins.modules, id: \.id) { plugin in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(plugin.title).font(.subheadline.weight(.medium))
+                            Spacer()
+                            Pill(text: plugin.kind.rawValue, tint: Theme.cyan)
                             Pill(text: app.plugins.availability(of: plugin).title,
                                  tint: app.plugins.availability(of: plugin).tint)
                         }
-
+                        Text(plugin.summary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         if !plugin.featureIDs.isEmpty {
                             Text(plugin.featureIDs.joined(separator: " · "))
-                                .font(Theme.mono(9))
-                                .foregroundStyle(Theme.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.tertiary)
                         }
                     }
+                    .padding(.vertical, 2)
                 }
-                Disclaimer(text: "A .shosplugin file in Documents/Plugins adds an entry here. "
-                           + "It is declarative JSON: no code, no loading of binary bundles.")
             }
-            .padding(.horizontal, Theme.space4)
-            .padding(.vertical, Theme.space4)
-            .padding(.bottom, 40)
         }
-        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle("Modules")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-/// Introspection of the running process itself.
+/// Introspection of the running process.
 struct SelfInspectionView: View {
     @Environment(AppModel.self) private var app
 
     private var bundle: Bundle { .main }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.space3) {
-                Card {
-                    SectionHeader(title: "Identity")
-                    StatRow(label: "Name", value: bundle.displayName)
-                    StatRow(label: "Bundle", value: bundle.bundleIdentifier ?? "—")
-                    StatRow(label: "Version",
-                            value: (bundle.shortVersion) + " (" + (bundle.buildVersion) + ")")
-                    StatRow(label: "Min iOS", value: minSystem)
-                }
-                Card {
-                    SectionHeader(title: "Process")
-                    StatRow(label: "PID", value: "\(ProcessInfo.processInfo.processIdentifier)")
-                    StatRow(label: "Footprint", value: app.diagnostics.footprintLabel)
-                    StatRow(label: "Threads", value: "\(Thread.current.isMainThread ? "main" : "bg") · "
-                            + "\(ProcessInfo.processInfo.activeProcessorCount) cores")
-                    StatRow(label: "Uptime", value: app.diagnostics.uptimeLabel)
-                }
-                Card {
-                    SectionHeader(title: "Container paths")
-                    path("Documents")
-                    path("Caches")
-                    path("Temporary")
-                }
-                Card {
-                    SectionHeader(title: "Modules")
-                    StatRow(label: "Loaded",
-                            value: "\(app.plugins.modules.count) total · "
-                                 + "\(app.plugins.enabledModules.count) enabled")
-                    StatRow(label: "Declarative", value: "\(app.plugins.declarativeCount)")
-                }
-                Disclaimer(text: "Inspectable from inside the process only. Another app's bundle and "
-                           + "signature are outside this sandbox by design.")
+        List {
+            Section {
+                StatRow(label: "Name", value: bundle.displayName)
+                StatRow(label: "Bundle", value: bundle.bundleIdentifier ?? "—")
+                StatRow(label: "Version",
+                        value: bundle.shortVersion + " (" + bundle.buildVersion + ")")
+                StatRow(label: "Min iOS", value: minSystem)
+            } header: {
+                Text("Identity")
             }
-            .padding(.horizontal, Theme.space4)
-            .padding(.vertical, Theme.space4)
-            .padding(.bottom, 40)
+
+            Section {
+                StatRow(label: "PID",
+                        value: "\(ProcessInfo.processInfo.processIdentifier)")
+                StatRow(label: "Footprint", value: app.diagnostics.footprintLabel)
+                StatRow(label: "Cores",
+                        value: "\(ProcessInfo.processInfo.activeProcessorCount)")
+                StatRow(label: "Uptime", value: app.diagnostics.uptimeLabel)
+            } header: {
+                Text("Process")
+            }
+
+            Section {
+                path("Documents")
+                path("Caches")
+                path("Temporary")
+            } header: {
+                Text("Container paths")
+            } footer: {
+                Text("Inspectable from inside the process only. Another app's bundle and signature are outside this sandbox by design.")
+            }
         }
-        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle("Self inspection")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var minSystem: String {
-        if let raw = bundle.infoDictionary?["MinimumOSVersion"] as? String { return raw }
-        return "—"
+        bundle.infoDictionary?["MinimumOSVersion"] as? String ?? "—"
     }
 
     private func path(_ name: String) -> some View {
@@ -190,7 +195,6 @@ struct SelfInspectionView: View {
         case "Caches": FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         default: FileManager.default.temporaryDirectory
         }
-        // Collapse the simulator/device home prefix so the row stays short.
         let shown = url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
         return StatRow(label: name, value: shown)
     }

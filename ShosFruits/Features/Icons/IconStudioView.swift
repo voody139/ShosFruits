@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Icon Studio: live grid, style switches, per-cell editing and PNG export.
+/// Icon Studio: a live sheet preview at the top, native controls underneath.
 struct IconStudioView: View {
     @State private var design = IconSheetDesign()
     @State private var pixelWidth: Double = 1170
@@ -9,29 +9,69 @@ struct IconStudioView: View {
     @State private var editingCell: IconCell?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.space4) {
-                Card(padding: 0) {
-                    IconSheetView(design: design, pixelWidth: 360)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius,
-                                                    style: .continuous))
-                }
-
-                styles
-                layout
-                cellEditor
-                exportSection
-
-                Disclaimer(text: "A third-party app cannot replace SpringBoard icons. "
-                           + "What it can do is design and export the sheet — you apply it to a "
-                           + "launcher, a mockup or a project of your own.")
+        List {
+            Section {
+                preview
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
-            .padding(.horizontal, Theme.space4)
-            .padding(.vertical, Theme.space4)
-            .padding(.bottom, 40)
+
+            Section("Style") {
+                Picker("Style", selection: $design.style) {
+                    ForEach(IconStyle.allCases) { item in
+                        Text(item.title).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section("Layout") {
+                Stepper(value: $design.columns, in: 2...6) {
+                    HStack {
+                        Text("Columns").foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(design.columns)").font(.body.monospacedDigit())
+                    }
+                }
+                slider("Corner radius", value: $design.cornerRadius, range: 0...40)
+                slider("Spacing", value: $design.spacing, range: 4...32)
+                Toggle("Show labels", isOn: $design.showLabels)
+            }
+
+            Section("Cells") {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
+                                         count: 6), spacing: 8) {
+                    ForEach(design.cells) { cell in
+                        Button { editingCell = cell } label: {
+                            IconTileView(cell: cell, style: design.style,
+                                         cornerRadius: 10, side: 42)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 4)
+                .listRowBackground(Color.clear)
+            } footer: {
+                Text("Tap a tile to change its symbol, label or tint.")
+            }
+
+            Section("Export") {
+                slider("Width", value: $pixelWidth, range: 640...2048, integer: true)
+                Button {
+                    render()
+                } label: {
+                    Text("Render and export…").fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+
+            Section {
+                Disclaimer(
+                    text: "A third-party app cannot replace SpringBoard icons. What it can do is design and export the sheet."
+                )
+                .listRowBackground(Color.clear)
+            }
         }
-        .background(Theme.backgroundGradient.ignoresSafeArea())
-        .scrollIndicators(.hidden)
         .navigationTitle("Icon Studio")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $export) { item in
@@ -46,94 +86,42 @@ struct IconStudioView: View {
             }
         }
         .alert("Export failed", isPresented: .init(
-            get: { error != nil }, set: { if !$0 { error = nil } }
-        )) {
+            get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
     }
 
-    private var styles: some View {
-        VStack(alignment: .leading, spacing: Theme.space2) {
-            SectionHeader(title: "Style")
-            HStack(spacing: Theme.space2) {
-                ForEach(IconStyle.allCases) { item in
-                    let active = design.style == item
-                    Button { design.style = item } label: {
-                        Text(item.title)
-                            .font(.system(size: 11, weight: .semibold))
-                            .padding(.vertical, 8)
-                            .frame(maxWidth: .infinity)
-                            .foregroundStyle(active ? Theme.accent : Theme.textSecondary)
-                            .background(active ? Theme.accent.opacity(0.14) : Theme.panel,
-                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
+    private var preview: some View {
+        ScrollView(.horizontal) {
+            IconSheetView(design: design, pixelWidth: 340)
+                .frame(width: 340)
         }
+        .padding(.vertical, 8)
+        .scrollIndicators(.hidden)
+        .frame(maxWidth: .infinity)
     }
 
-    private var layout: some View {
-        Card {
-            SectionHeader(title: "Layout")
+    private func slider(_ title: String, value: Binding<Double>,
+                        range: ClosedRange<Double>, integer: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("Columns").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                Text(title).foregroundStyle(.secondary)
                 Spacer()
-                Stepper("\(design.columns)", value: $design.columns, in: 2...6)
-                    .labelsHidden()
-                    .tint(Theme.accent)
-                Text("\(design.columns)").font(Theme.mono(12)).frame(width: 20)
+                Text(integer
+                     ? "\(Int(value.wrappedValue))"
+                     : String(format: "%.0f", value.wrappedValue))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
             }
-            HStack {
-                Text("Corner radius").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
-                Slider(value: $design.cornerRadius, in: 0...40).tint(Theme.accent)
-                Text("\(Int(design.cornerRadius))").font(Theme.mono(12)).frame(width: 26)
-            }
-            HStack {
-                Text("Spacing").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
-                Slider(value: $design.spacing, in: 4...32).tint(Theme.accent)
-                Text("\(Int(design.spacing))").font(Theme.mono(12)).frame(width: 26)
-            }
-            Toggle("Show labels", isOn: $design.showLabels)
-                .font(.system(size: 12))
-                .tint(Theme.accent)
+            Slider(value: value, in: range)
         }
-    }
-
-    private var cellEditor: some View {
-        VStack(alignment: .leading, spacing: Theme.space2) {
-            SectionHeader(title: "Cells", subtitle: "tap to change icon, label or tint")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.space2),
-                                     count: 6), spacing: Theme.space2) {
-                ForEach(design.cells) { cell in
-                    Button { editingCell = cell } label: {
-                        IconTileView(cell: cell, style: design.style,
-                                     cornerRadius: 12, side: 44)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private var exportSection: some View {
-        VStack(alignment: .leading, spacing: Theme.space2) {
-            SectionHeader(title: "Export")
-            HStack {
-                Text("Width").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
-                Slider(value: $pixelWidth, in: 640...2048, step: 10).tint(Theme.cyan)
-                Text("\(Int(pixelWidth))px").font(Theme.mono(11)).frame(width: 58)
-            }
-            Button("Render and export…") { render() }
-                .buttonStyle(PrimaryButtonStyle())
-        }
+        .padding(.vertical, 2)
     }
 
     @MainActor
     private func render() {
         let design = self.design
         let width = CGFloat(pixelWidth)
-        // Height = padding + rows of tiles (+ label strip) + row spacing.
         let tileSide = (width - CGFloat(design.spacing) * CGFloat(design.columns + 1))
             / CGFloat(design.columns)
         let rows = (Double(design.cells.count) / Double(design.columns)).rounded(.up)
@@ -158,16 +146,15 @@ struct IconStudioView: View {
     }
 }
 
-/// Small sheet for editing a single cell.
+/// Sheet for editing a single cell.
 private struct CellEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: IconCell
     let onSave: (IconCell) -> Void
 
-    private let tints: [UInt32] = [
-        0xB6F09C, 0x7FD1E8, 0xC0A6F5, 0xFFC46B, 0xFF7A6B, 0xEF5350,
-        0x66BB6A, 0xE3E8ED, 0x9FB4C7
-    ]
+    private let tints: [Color] = [.red, .orange, .yellow, .green, .mint,
+                                  .teal, .cyan, .blue, .indigo, .purple,
+                                  .pink, .brown]
 
     init(cell: IconCell, onSave: @escaping (IconCell) -> Void) {
         _draft = State(initialValue: cell)
@@ -176,53 +163,55 @@ private struct CellEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.space4) {
+            List {
+                Section {
                     HStack {
                         Spacer()
-                        IconTileView(cell: draft, style: .glass, cornerRadius: 20, side: 84)
+                        IconTileView(cell: draft, style: .glass, cornerRadius: 18, side: 76)
                         Spacer()
                     }
+                    .listRowBackground(Color.clear)
+                }
 
-                    SectionHeader(title: "Label")
+                Section("Label") {
                     TextField("Label", text: $draft.label)
-                        .textFieldStyle(.plain)
-                        .padding(Theme.space3)
-                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
+                }
 
-                    SectionHeader(title: "Tint")
-                    HStack(spacing: Theme.space2) {
-                        ForEach(tints, id: \.self) { hex in
-                            Button { draft.tintHex = hex } label: {
-                                Circle().fill(Color(hex: hex))
-                                    .frame(height: 28)
+                Section("Tint") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+                                             count: 6), spacing: 10) {
+                        ForEach(tints, id: \.self) { tint in
+                            Button { draft.tintHex = tint.resolvedHex } label: {
+                                Circle().fill(tint)
+                                    .frame(height: 30)
                                     .overlay(Circle().strokeBorder(
-                                        draft.tintHex == hex ? .white : .clear, lineWidth: 2))
+                                        draft.tint == tint ? .primary : .clear, lineWidth: 2))
                             }
                             .buttonStyle(.plain)
                         }
                     }
+                    .listRowBackground(Color.clear)
+                }
 
-                    SectionHeader(title: "Symbol", subtitle: draft.symbol)
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(40), spacing: 8),
-                                             count: 6), spacing: 8) {
+                Section("Symbol") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 8),
+                                             count: 5), spacing: 8) {
                         ForEach(IconSheetDesign.symbolChoices, id: \.self) { symbol in
                             Button { draft.symbol = symbol } label: {
                                 Image(systemName: symbol)
-                                    .font(.system(size: 16))
-                                    .frame(width: 40, height: 40)
+                                    .font(.system(size: 17))
+                                    .frame(width: 44, height: 40)
                                     .foregroundStyle(draft.symbol == symbol
-                                                     ? Theme.accent : Theme.textSecondary)
-                                    .background(Theme.panel,
+                                                     ? Color.accentColor : .secondary)
+                                    .background(Color.primary.opacity(0.06),
                                                 in: RoundedRectangle(cornerRadius: 9))
                             }
                             .buttonStyle(.plain)
                         }
                     }
+                    .listRowBackground(Color.clear)
                 }
-                .padding(Theme.space4)
             }
-            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Edit cell")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -231,10 +220,26 @@ private struct CellEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { onSave(draft); dismiss() }
-                        .foregroundStyle(Theme.accent)
+                        .fontWeight(.semibold)
                 }
             }
         }
-        .preferredColorScheme(.dark)
+    }
+}
+
+private extension Color {
+    /// Stable hex for `IconCell`, which stores its tint as UInt32.
+    var resolvedHex: UInt32 {
+        UIColor(self).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+            .rgbaHex
+    }
+}
+
+private extension UIColor {
+    var rgbaHex: UInt32 {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: &a)
+        let c = { CGFloat(min(max($0, 0), 1)) * 255 }
+        return (UInt32(c(r)) << 16) | (UInt32(c(g)) << 8) | UInt32(c(b))
     }
 }

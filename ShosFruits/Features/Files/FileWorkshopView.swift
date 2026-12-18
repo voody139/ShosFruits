@@ -2,15 +2,12 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// File Workshop: a real browser over the app container plus import/export.
-///
-/// This is the honest version of "file manager" on iOS. Anything the sandbox
-/// does not own must come through the document picker, which is a user grant,
-/// not a bypass.
+/// File Workshop: the app container as a List, with a section per workshop
+/// folder. Import/export through the system document picker.
 struct FileWorkshopView: View {
     @Environment(AppModel.self) private var app
 
-    @State private var openFolder: WorkshopStorage.Folder = .wallpapers
+    @State private var selectedFolder: WorkshopStorage.Folder = .wallpapers
     @State private var isImporting = false
     @State private var previewItem: WorkshopStorage.Entry?
     @State private var renaming: WorkshopStorage.Entry?
@@ -18,22 +15,52 @@ struct FileWorkshopView: View {
     @State private var message: String?
 
     var body: some View {
-        StudioScreen(title: "Files",
-                     subtitle: "Workshop container · imports land in imports/") {
-            folderBar
-            storageCard
-            entriesList
-            actions
-            Disclaimer(text: "Other apps' containers are outside this sandbox. The only legal door in "
-                       + "is the system document picker, which you have to approve.")
+        List {
+            Section {
+                Picker("Folder", selection: $selectedFolder) {
+                    ForEach(WorkshopStorage.Folder.allCases, id: \.rawValue) { folder in
+                        Label(folder.rawValue, systemImage: folder.symbol).tag(folder)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                StatRow(label: "Workshop size",
+                        value: ByteCountFormatter.string(
+                            fromByteCount: app.storage.totalWorkshopBytes,
+                            countStyle: .file))
+                StatRow(label: "Library items", value: "\(app.library.items.count)")
+                if let message {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            filesSection
+
+            Section {
+                Button {
+                    isImporting = true
+                } label: {
+                    Label("Import files…", systemImage: "square.and.arrow.down")
+                }
+                Button {
+                    exportFolder()
+                } label: {
+                    Label("Archive this folder", systemImage: "archivebox")
+                }
+            } footer: {
+                Text("Other apps' containers are outside this sandbox. The only legal door in is the system document picker, which you have to approve.")
+            }
         }
+        .navigationTitle("Files")
         .fileImporter(isPresented: $isImporting,
                       allowedContentTypes: [.item],
                       allowsMultipleSelection: true) { result in
             importFiles(result)
         }
         .sheet(item: $previewItem) { item in
-            FilePreviewSheet(entry: item, folder: openFolder)
+            FilePreviewSheet(entry: item, folder: selectedFolder)
         }
         .alert("Rename", isPresented: .init(
             get: { renaming != nil }, set: { if !$0 { renaming = nil } }
@@ -44,111 +71,53 @@ struct FileWorkshopView: View {
         }
     }
 
-    private var folderBar: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.space2) {
-                ForEach(WorkshopStorage.Folder.allCases, id: \.rawValue) { folder in
-                    let active = openFolder == folder
-                    Button { openFolder = folder } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: folder.symbol).font(.system(size: 11))
-                            Text(folder.rawValue).font(.system(size: 11, weight: .medium))
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .foregroundStyle(active ? Theme.accent : Theme.textSecondary)
-                        .background(active ? Theme.accent.opacity(0.14) : Theme.panel,
-                                    in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private var storageCard: some View {
-        Card {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Workshop size").font(.system(size: 11))
-                        .foregroundStyle(Theme.textTertiary)
-                    Text(ByteCountFormatter.string(
-                        fromByteCount: app.storage.totalWorkshopBytes, countStyle: .file))
-                        .font(Theme.display(22))
-                        .foregroundStyle(Theme.textPrimary)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Library items").font(.system(size: 11))
-                        .foregroundStyle(Theme.textTertiary)
-                    Text("\(app.library.items.count)")
-                        .font(Theme.display(22))
-                        .foregroundStyle(Theme.accent)
-                }
-            }
-            if let message {
-                Text(message).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
-            }
-        }
-    }
-
-    private var entriesList: some View {
-        let entries = app.storage.entries(in: openFolder)
-        return VStack(alignment: .leading, spacing: Theme.space2) {
-            SectionHeader(title: openFolder.rawValue, subtitle: "\(entries.count) files")
+    private var filesSection: some View {
+        let entries = app.storage.entries(in: selectedFolder)
+        return Section {
             if entries.isEmpty {
-                Card {
-                    Text("Empty. Renders and imports land here.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textTertiary)
-                }
+                Text("Empty. Renders and imports land here.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             ForEach(entries) { entry in
-                Card(padding: Theme.space3) {
-                    HStack(spacing: Theme.space3) {
-                        Image(systemName: openFolder.symbol)
-                            .font(.system(size: 15))
-                            .frame(width: 32, height: 32)
-                            .background(Theme.panelRaised, in: RoundedRectangle(cornerRadius: 8))
-                            .foregroundStyle(Theme.cyan)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(entry.name)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(Theme.textPrimary)
-                                .lineLimit(1)
-                            Text("\(ByteCountFormatter.string(fromByteCount: entry.byteCount, countStyle: .file)) · "
-                                 + entry.modified.formatted(date: .abbreviated, time: .shortened))
-                                .font(.system(size: 10))
-                                .foregroundStyle(Theme.textTertiary)
+                HStack(spacing: 12) {
+                    Image(systemName: selectedFolder.symbol)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(entry.name)
+                            .font(.body)
+                            .lineLimit(1)
+                        Text("\(ByteCountFormatter.string(fromByteCount: entry.byteCount, countStyle: .file)) · "
+                             + entry.modified.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Menu {
+                        Button { previewItem = entry } label: {
+                            Label("Preview", systemImage: "eye")
                         }
-                        Spacer(minLength: 4)
-                        Menu {
-                            Button("Preview") { previewItem = entry }
-                            Button("Rename") {
-                                renameText = entry.name
-                                renaming = entry
-                            }
-                            ShareLink(item: entry.url) { Label("Share", systemImage: "square.and.arrow.up") }
-                            Button("Delete", role: .destructive) { delete(entry) }
+                        Button {
+                            renameText = entry.name
+                            renaming = entry
                         } label: {
-                            Image(systemName: "ellipsis")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.textSecondary)
-                                .frame(width: 28, height: 28)
+                            Label("Rename", systemImage: "pencil")
                         }
+                        ShareLink(item: entry.url) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        Button(role: .destructive) { delete(entry) } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .foregroundStyle(Color.accentColor)
                     }
                 }
             }
-        }
-    }
-
-    private var actions: some View {
-        HStack(spacing: Theme.space2) {
-            Button("Import files…") { isImporting = true }
-                .buttonStyle(SecondaryButtonStyle())
-            Button("Export folder") { exportFolder() }
-                .buttonStyle(SecondaryButtonStyle())
+        } header: {
+            Text(selectedFolder.rawValue)
         }
     }
 
@@ -173,7 +142,7 @@ struct FileWorkshopView: View {
                 count += 1
             }
             message = "Imported \(count) file(s) into imports/."
-            openFolder = .imports
+            selectedFolder = .imports
         } catch {
             message = error.localizedDescription
         }
@@ -181,7 +150,7 @@ struct FileWorkshopView: View {
 
     private func delete(_ entry: WorkshopStorage.Entry) {
         do {
-            try app.storage.delete(folder: openFolder, fileName: entry.name)
+            try app.storage.delete(folder: selectedFolder, fileName: entry.name)
             app.library.items.removeAll { $0.fileName == entry.name }
             try? app.storage.saveIndex(app.library)
             message = "Deleted \(entry.name)."
@@ -195,7 +164,7 @@ struct FileWorkshopView: View {
         let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != entry.name else { renaming = nil; return }
         do {
-            try app.storage.rename(folder: openFolder, from: entry.name, to: trimmed)
+            try app.storage.rename(folder: selectedFolder, from: entry.name, to: trimmed)
             if let index = app.library.items.firstIndex(where: { $0.fileName == entry.name }) {
                 app.library.items[index].fileName = trimmed
                 app.library.items[index].name = trimmed
@@ -209,20 +178,22 @@ struct FileWorkshopView: View {
     }
 
     private func exportFolder() {
-        let entries = app.storage.entries(in: openFolder)
+        let entries = app.storage.entries(in: selectedFolder)
         guard !entries.isEmpty else {
-            message = "Nothing to export in \(openFolder.rawValue)."
+            message = "Nothing to archive in \(selectedFolder.rawValue)."
             return
         }
         do {
             let bundle = try BundleArchiver.archive(
                 entries: entries,
-                folderName: openFolder.rawValue,
+                folderName: selectedFolder.rawValue,
                 into: app.storage
             )
-            app.addToLibrary(LibraryItem(name: bundle.lastPathComponent, kind: .backup,
-                                         fileName: bundle.lastPathComponent,
-                                         byteCount: Int64((try? Data(contentsOf: bundle).count) ?? 0)))
+            app.addToLibrary(LibraryItem(
+                name: bundle.lastPathComponent, kind: .backup,
+                fileName: bundle.lastPathComponent,
+                byteCount: Int64((try? Data(contentsOf: bundle).count) ?? 0)
+            ))
             message = "Archived \(entries.count) files."
         } catch {
             message = error.localizedDescription
@@ -230,7 +201,7 @@ struct FileWorkshopView: View {
     }
 }
 
-/// Simple viewer: shows images, text, or a size summary.
+/// Simple viewer: images inline, text monospaced, anything else a size summary.
 private struct FilePreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     let entry: WorkshopStorage.Entry
@@ -242,42 +213,49 @@ private struct FilePreviewSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.space3) {
-                    if let image {
+            List {
+                if let image {
+                    Section {
                         Image(uiImage: image)
                             .resizable()
                             .aspectRatio(contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.innerRadius))
-                    } else if let text {
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                } else if let text {
+                    Section("Text") {
                         Text(text)
-                            .font(Theme.mono(11))
-                            .foregroundStyle(Theme.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    } else if let error {
-                        Text(error).font(.system(size: 12)).foregroundStyle(Theme.danger)
-                    } else {
-                        ProgressView()
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
                     }
-
-                    Card {
-                        StatRow(label: "Name", value: entry.name)
-                        StatRow(label: "Size",
-                                value: ByteCountFormatter.string(fromByteCount: entry.byteCount,
-                                                                 countStyle: .file))
-                        StatRow(label: "Folder", value: folder.rawValue)
-                        StatRow(label: "Modified",
-                                value: entry.modified.formatted(date: .abbreviated,
-                                                                time: .shortened))
+                } else if let error {
+                    Section {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(Theme.danger)
                     }
-                    ShareLink(item: entry.url) {
-                        Text("Share")
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
+                } else {
+                    Section { ProgressView() }
                 }
-                .padding(Theme.space4)
+
+                Section {
+                    StatRow(label: "Name", value: entry.name)
+                    StatRow(label: "Size",
+                            value: ByteCountFormatter.string(fromByteCount: entry.byteCount,
+                                                             countStyle: .file))
+                    StatRow(label: "Folder", value: folder.rawValue)
+                    StatRow(label: "Modified",
+                            value: entry.modified.formatted(date: .abbreviated,
+                                                            time: .shortened))
+                }
+
+                Section {
+                    ShareLink(item: entry.url) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                }
             }
-            .background(Theme.background.ignoresSafeArea())
             .navigationTitle(entry.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -287,7 +265,6 @@ private struct FilePreviewSheet: View {
             }
             .task { load() }
         }
-        .preferredColorScheme(.dark)
     }
 
     private func load() {

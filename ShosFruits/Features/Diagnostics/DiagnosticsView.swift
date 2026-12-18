@@ -1,239 +1,173 @@
 import SwiftUI
 
-/// Diagnostics tab: live gauges plus a report you can export and hand to support.
+/// Diagnostics as a grouped List, matching the system's own detail screens.
 struct DiagnosticsView: View {
     @Environment(AppModel.self) private var app
-    @State private var export: ImageExporter.Export?
     @State private var message: String?
+    @State private var showShare = false
+    @State private var shareText: String?
 
     var body: some View {
-        StudioScreen(title: "Diagnostics",
-                     subtitle: "measured, not estimated") {
+        List {
             gauges
-            detailCard
-            actions
-            Disclaimer(text: "Values come from ProcessInfo, UIDevice and Mach task info. "
-                       + "Nothing here is guessed or mocked.")
+            detailSection
+            exportSection
         }
-        .sheet(item: $export) { item in
-            ExportSheet(title: "Diagnostics report", data: item.data,
-                        baseName: "shos-diagnostics")
+        .navigationTitle("Diagnostics")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Export") { export() }
+            }
+        }
+        .sheet(isPresented: $showShare) {
+            if let shareText {
+                ShareSheet(items: [shareText])
+            }
+        }
+        .alert("Report", isPresented: .init(
+            get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) { message = nil }
+        } message: {
+            Text(message ?? "")
         }
     }
 
     private var gauges: some View {
-        VStack(spacing: Theme.space3) {
-            HStack(spacing: Theme.space3) {
-                gaugeCard(title: "Battery",
-                          value: app.diagnostics.batteryLabel,
-                          fraction: Double(app.diagnostics.batteryLevel),
-                          tint: app.diagnostics.batteryLevel < 0.2 ? Theme.danger : Theme.accent,
-                          caption: app.diagnostics.batteryStateLabel)
-                gaugeCard(title: "Thermal",
-                          value: app.diagnostics.thermalLabel,
-                          fraction: app.diagnostics.thermalFraction,
-                          tint: app.diagnostics.thermalState == .nominal ? Theme.success : Theme.warning,
-                          caption: "system pressure")
-            }
-            HStack(spacing: Theme.space3) {
-                gaugeCard(title: "Storage used",
-                          value: "\(Int(app.device.usedFraction * 100))%",
-                          fraction: app.device.usedFraction,
-                          tint: app.device.usedFraction > 0.9 ? Theme.danger : Theme.cyan,
-                          caption: app.device.freeStorageLabel + " free")
-                gaugeCard(title: "Footprint",
-                          value: app.diagnostics.footprintLabel,
-                          fraction: min(1, Double(app.diagnostics.appFootprint) / 512_000_000),
-                          tint: Theme.accent,
-                          caption: "of 512 MB soft budget")
-            }
+        Section {
+            gauge("Battery", value: app.diagnostics.batteryLabel,
+                  fraction: Double(app.diagnostics.batteryLevel),
+                  tint: app.diagnostics.batteryLevel < 0.2 ? Theme.danger : Theme.success,
+                  caption: app.diagnostics.batteryStateLabel)
+            gauge("Thermal", value: app.diagnostics.thermalLabel,
+                  fraction: app.diagnostics.thermalFraction,
+                  tint: app.diagnostics.thermalState == .nominal ? Theme.success : Theme.warning,
+                  caption: "system pressure")
+            gauge("Storage used",
+                  value: "\(Int(app.device.usedFraction * 100))%",
+                  fraction: app.device.usedFraction,
+                  tint: app.device.usedFraction > 0.9 ? Theme.danger : Theme.cyan,
+                  caption: app.device.freeStorageLabel + " free")
+            gauge("Footprint", value: app.diagnostics.footprintLabel,
+                  fraction: min(1, Double(app.diagnostics.appFootprint) / 512_000_000),
+                  tint: .orange,
+                  caption: "of 512 MB soft budget")
+        } header: {
+            Text("Gauges")
+        } footer: {
+            Text("Measured with ProcessInfo, UIDevice and Mach task info. Nothing is estimated.")
         }
     }
 
-    private func gaugeCard(title: String, value: String, fraction: Double,
-                           tint: Color, caption: String) -> some View {
-        Card(padding: Theme.space3) {
-            Text(title)
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(Theme.textTertiary)
-            Text(value)
-                .font(Theme.display(22))
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+    private func gauge(_ title: String, value: String, fraction: Double,
+                       tint: Color, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).foregroundStyle(.secondary)
+                Spacer()
+                Text(value).font(.body.monospacedDigit())
+            }
             MetricBar(fraction: fraction, tint: tint)
             Text(caption)
-                .font(.system(size: 9))
-                .foregroundStyle(Theme.textTertiary)
-                .lineLimit(1)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
         }
+        .padding(.vertical, 2)
     }
 
-    private var detailCard: some View {
-        Card {
-            SectionHeader(title: "Detail", subtitle: "live, 2 s cadence")
+    private var detailSection: some View {
+        Section {
             StatRow(label: "Uptime", value: app.diagnostics.uptimeLabel)
             StatRow(label: "Resident", value: app.diagnostics.memoryLabel)
-            StatRow(label: "Footprint", value: app.diagnostics.footprintLabel)
             StatRow(label: "Low power mode", value: app.diagnostics.lowPowerMode ? "on" : "off")
-            StatRow(label: "Updated",
-                    value: app.diagnostics.timestamp.formatted(date: .omitted, time: .standard))
-            Divider().overlay(Theme.stroke)
-            StatRow(label: "Chip", value: app.device.marketingName
-                    + " · " + app.device.machineIdentifier)
             StatRow(label: "Machine", value: app.device.machineIdentifier)
             StatRow(label: "OS", value: "\(app.device.systemName) \(app.device.systemVersion)")
             StatRow(label: "Build", value: app.device.buildNumber)
+            StatRow(label: "Kernel", value: app.device.kernel)
+        } header: {
+            Text("Detail")
         }
     }
 
-    private var actions: some View {
-        VStack(spacing: Theme.space2) {
-            Button("Export report…") { makeReport() }
-                .buttonStyle(PrimaryButtonStyle())
-            Button("Refresh now") { app.refreshDevice() }
-                .buttonStyle(SecondaryButtonStyle())
+    private var exportSection: some View {
+        Section {
+            Button {
+                export()
+            } label: {
+                Label("Export as text report", systemImage: "square.and.arrow.up")
+            }
             if let message {
-                Text(message).font(.system(size: 11)).foregroundStyle(Theme.textTertiary)
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
+        } footer: {
+            Text("The report is also saved into Workshop/reports, so it shows up in the Files tab and in Files.app.")
         }
     }
 
-    @MainActor
-    private func makeReport() {
+    private func export() {
         let text = Diagnostics.report(device: app.device, snap: app.diagnostics)
-
-        // The plain-text file is the real artifact: greppable, diffable, and it
-        // can be attached to a bug report. The PNG is just a readable copy for
-        // screenshots, so it is rendered at a height derived from the line count
-        // instead of a guess.
         do {
-            let textName = app.storage.uniqueName(base: "shos-diagnostics", ext: "txt",
-                                                  in: .reports)
-            try app.storage.writeText(text, folder: .reports, fileName: textName)
-            app.addToLibrary(LibraryItem(name: textName, kind: .report, fileName: textName,
+            let name = app.storage.uniqueName(base: "shos-diagnostics", ext: "txt",
+                                              in: .reports)
+            try app.storage.writeText(text, folder: .reports, fileName: name)
+            app.addToLibrary(LibraryItem(name: name, kind: .report, fileName: name,
                                          byteCount: Int64(text.utf8.count)))
-
-            let lines = text.split(separator: "\n", omittingEmptySubsequences: false).count
-            let height = max(600, CGFloat(lines) * 26 + 120)
-            let view = VStack(alignment: .leading, spacing: 0) {
-                Text(text)
-                    .font(.system(size: 15, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(40)
-            .frame(width: 1240, height: height, alignment: .topLeading)
-            .background(Color(hex: 0x0B0E12))
-
-            let png = try ImageExporter.png(view,
-                                            pixelSize: CGSize(width: 1240, height: height))
-            message = "Saved \(textName)."
-            export = ImageExporter.Export(data: png, fileName: textName + ".png",
-                                          pixelSize: CGSize(width: 1240, height: height))
+            shareText = text
+            showShare = true
+            message = "Saved \(name)."
         } catch {
             message = error.localizedDescription
         }
     }
 }
 
-/// Capability matrix, grouped. The core educational screen of the build.
+/// The capability matrix. Grouped sections with a system-style segmented filter.
 struct CapabilityExplorerView: View {
     @State private var filter: Privilege?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.space4) {
-                summary
-                filterBar
-                ForEach(CapabilityEntry.Category.allCases) { category in
-                    let entries = Capabilities.entries(in: category)
-                        .filter { filter == nil || $0.privilege == filter }
-                    if !entries.isEmpty {
-                        VStack(alignment: .leading, spacing: Theme.space2) {
-                            SectionHeader(title: category.title)
-                            ForEach(entries) { entry in
-                                row(entry)
+        List {
+            Section {
+                Picker("Show", selection: $filter) {
+                    Text("All").tag(Privilege?.none)
+                    ForEach(Privilege.allCases) { privilege in
+                        Text(privilege.title).tag(Privilege?.some(privilege))
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .listRowBackground(Color.clear)
+                .padding(.vertical, 2)
+            }
+
+            ForEach(CapabilityEntry.Category.allCases) { category in
+                let entries = Capabilities.entries(in: category)
+                    .filter { filter == nil || $0.privilege == filter }
+                if !entries.isEmpty {
+                    Section(category.title) {
+                        ForEach(entries) { entry in
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: entry.privilege.symbol)
+                                    .font(.caption)
+                                    .foregroundStyle(entry.privilege.tint)
+                                    .frame(width: 18, alignment: .top)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.title)
+                                        .font(.subheadline)
+                                    Text(entry.note)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
                     }
                 }
-                Disclaimer(text: "This table is the contract: anything marked privileged is not "
-                           + "implemented anywhere in this app, and no button pretends otherwise.")
             }
-            .padding(.horizontal, Theme.space4)
-            .padding(.vertical, Theme.space4)
-            .padding(.bottom, 40)
         }
-        .background(Theme.backgroundGradient.ignoresSafeArea())
-        .scrollIndicators(.hidden)
         .navigationTitle("Capabilities")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var summary: some View {
-        Card {
-            HStack(spacing: Theme.space2) {
-                ForEach(Privilege.allCases) { privilege in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("\(Capabilities.counts[privilege] ?? 0)")
-                            .font(Theme.display(22))
-                            .foregroundStyle(privilege.tint)
-                        Text(privilege.title)
-                            .font(.system(size: 9))
-                            .foregroundStyle(Theme.textTertiary)
-                            .lineLimit(2)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-    }
-
-    private var filterBar: some View {
-        HStack(spacing: Theme.space2) {
-            chip("All", active: filter == nil) { filter = nil }
-            ForEach(Privilege.allCases) { privilege in
-                chip(privilege.title, active: filter == privilege, tint: privilege.tint) {
-                    filter = privilege
-                }
-            }
-        }
-    }
-
-    private func chip(_ title: String, active: Bool, tint: Color = Theme.accent,
-                      action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 10, weight: .semibold))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .foregroundStyle(active ? Color(hex: 0x0B0E12) : Theme.textSecondary)
-                .background(active ? tint : Theme.panel, in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func row(_ entry: CapabilityEntry) -> some View {
-        Card(padding: Theme.space3) {
-            HStack(alignment: .top, spacing: Theme.space3) {
-                Image(systemName: entry.privilege.symbol)
-                    .font(.system(size: 13))
-                    .foregroundStyle(entry.privilege.tint)
-                    .frame(width: 20)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(entry.note)
-                        .font(.system(size: 10))
-                        .foregroundStyle(Theme.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-        }
     }
 }

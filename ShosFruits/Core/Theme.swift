@@ -1,146 +1,107 @@
 import SwiftUI
 
-/// Design tokens. One place for the whole visual language so the app never drifts.
+/// Design tokens.
+///
+/// Nothing here invents a colour: on iPhone this resolves to the system
+/// dynamic palette, which is what makes the app look like it belongs on the
+/// device instead of looking like a website in a shell.
 enum Theme {
-    static let background = Color(hex: 0x0B0E12)
-    static let panel = Color(hex: 0x12171D)
-    static let panelRaised = Color(hex: 0x182028)
-    static let stroke = Color.white.opacity(0.08)
-    static let strokeStrong = Color.white.opacity(0.16)
+    // MARK: Semantic colour tokens
 
-    static let textPrimary = Color(hex: 0xE9EEF3)
-    static let textSecondary = Color(hex: 0x9FB4C7)
-    static let textTertiary = Color(hex: 0x6B7987)
+    /// Primary text. `Label` is dynamic and flips correctly with dark mode.
+    static let textPrimary = Color.primary
 
-    static let accent = Color(hex: 0xB6F09C)
-    static let cyan = Color(hex: 0x7FD1E8)
-    static let danger = Color(hex: 0xEF5350)
-    static let warning = Color(hex: 0xFFB300)
-    static let success = Color(hex: 0x66BB6A)
+    /// Secondary text, e.g. footnotes, captions.
+    static let textSecondary = Color.secondary
 
-    static let cardRadius: CGFloat = 18
-    static let innerRadius: CGFloat = 12
+    /// Tertiary text — hints, disabled states.
+    static let textTertiary = Color(uiColor: .tertiaryLabel)
+
+    /// Grouped-list background. Inset-grouped tables in the system apps sit on
+    /// this exact colour.
+    static let background = Color(uiColor: .systemGroupedBackground)
+    static let backgroundSecondary = Color(uiColor: .secondarySystemGroupedBackground)
+
+    /// Accent. Resolved by the user's theme setting, so it follows the app and
+    /// never fights the system tint.
+    static var accent: Color {
+        AppModel.shared?.settings.accent.color ?? .blue
+    }
+
+    static let danger = Color(uiColor: .systemRed)
+    static let warning = Color(uiColor: .systemOrange)
+    static let success = Color(uiColor: .systemGreen)
+    static let cyan = Color(uiColor: .systemTeal)
+
+    // MARK: Spacing
 
     static let space1: CGFloat = 4
     static let space2: CGFloat = 8
     static let space3: CGFloat = 12
     static let space4: CGFloat = 20
-    static let space5: CGFloat = 28
 
-    static let backgroundGradient = LinearGradient(
-        colors: [Color(hex: 0x0B0E12), Color(hex: 0x0E141B), Color(hex: 0x090B0F)],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    // MARK: Type
 
-    static func display(_ size: CGFloat = 30) -> Font {
+    /// Display numerals for gauges. Monospaced digits keep the layout steady
+    /// while the value changes, which is the behaviour the system Clock uses.
+    static func display(_ size: CGFloat = 28) -> Font {
         .system(size: size, weight: .bold, design: .rounded)
     }
 
     static func mono(_ size: CGFloat = 12, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight, design: .monospaced)
     }
+
+    /// Base body style: nothing exotic, just the system font at the system size.
+    static let body = Font.body
 }
 
-extension Color {
-    init(hex: UInt32) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255,
-            opacity: 1
-        )
-    }
-}
+// MARK: - Reusable rows
 
-// MARK: - Card
-
-struct Card<Content: View>: View {
-    var padding: CGFloat = Theme.space4
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.space3) {
-            content
-        }
-        .padding(padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                .fill(Theme.panel)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                .strokeBorder(Theme.stroke, lineWidth: 1)
-        )
-    }
-}
-
-// MARK: - Headers & rows
-
-struct SectionHeader: View {
-    var title: String
-    var subtitle: String? = nil
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased())
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(1.2)
-                .foregroundStyle(Theme.textTertiary)
-            if let subtitle {
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
+/// A row whose value uses tabular numbers, so 62 % → 63 % does not shift the
+/// rest of the row.
 struct StatRow: View {
     var label: String
     var value: String
-    var tint: Color = Theme.textPrimary
+    var tint: Color = .primary
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label)
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(.secondary)
             Spacer(minLength: 12)
             Text(value)
-                .font(Theme.mono(13, weight: .medium))
+                .font(.body.monospacedDigit())
                 .foregroundStyle(tint)
                 .multilineTextAlignment(.trailing)
         }
     }
 }
 
+/// A small rounded label used for status, e.g. "Nominal", "Needs entitlement".
 struct Pill: View {
     var text: String
-    var tint: Color = Theme.accent
+    var tint: Color
 
     var body: some View {
         Text(text)
-            .font(.system(size: 10, weight: .semibold))
-            .tracking(0.6)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(tint.opacity(0.16), in: Capsule())
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(tint.opacity(0.15), in: Capsule())
             .foregroundStyle(tint)
     }
 }
 
+/// Horizontal meter.
 struct MetricBar: View {
     var fraction: Double
-    var tint: Color = Theme.accent
+    var tint: Color
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.07))
+                Capsule().fill(Color.primary.opacity(0.08))
                 Capsule()
                     .fill(tint)
                     .frame(width: max(3, geo.size.width * min(max(fraction, 0), 1)))
@@ -150,61 +111,28 @@ struct MetricBar: View {
     }
 }
 
-/// The honesty footer. Respects the Settings toggle, so the user can turn the
-/// reminder off once they have read it — but it is on by default and every screen
-/// in the app uses this one component.
+/// The honesty footer. Respects the Settings toggle.
 struct Disclaimer: View {
     @Environment(AppModel.self) private var app
     var text: String
 
     var body: some View {
         if app.settings.showCapabilityFooters {
-            HStack(alignment: .top, spacing: Theme.space2) {
+            HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "info.circle")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.textTertiary)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
                 Text(text)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.textTertiary)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-struct PrimaryButtonStyle: ButtonStyle {
-    var tint: Color = Theme.accent
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Color(hex: 0x0B0E12))
-            .padding(.vertical, 12)
-            .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .background(tint.opacity(configuration.isPressed ? 0.7 : 1),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-}
-
-struct SecondaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(Theme.textPrimary)
-            .padding(.vertical, 12)
-            .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .background(Theme.panelRaised,
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Theme.stroke, lineWidth: 1)
-            )
-            .opacity(configuration.isPressed ? 0.7 : 1)
-    }
-}
-
+/// The standard screen wrapper. Every tab uses this so title placement and
+/// scroll behaviour are identical app-wide.
 struct StudioScreen<Content: View>: View {
     var title: String
     var subtitle: String
@@ -212,27 +140,30 @@ struct StudioScreen<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.space4) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(Theme.display(30))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(subtitle)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textSecondary)
-                }
+            VStack(alignment: .leading, spacing: Theme.space3) {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 content
             }
-            .padding(.horizontal, Theme.space4)
-            .padding(.top, Theme.space4)
-            .padding(.bottom, 120)
+            .padding(.horizontal)
+            .padding(.bottom, 24)
         }
-        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .background(Theme.background)
         .scrollIndicators(.hidden)
-        // The screen draws its own large title, so the bar carries only the back
-        // button. Inline + empty title keeps that predictable on every tab.
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.large)
+    }
+}
+
+/// A row inside a `List` that opens a destination. Uses the system chevron,
+/// so it is instantly recognisable.
+struct NavigateRow<Label: View, Destination: View>: View {
+    var destination: Destination
+    @ViewBuilder var label: () -> Label
+
+    var body: some View {
+        NavigationLink(destination: destination, label: label)
     }
 }

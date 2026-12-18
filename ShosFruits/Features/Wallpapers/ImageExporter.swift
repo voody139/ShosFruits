@@ -113,43 +113,55 @@ struct ExportSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: Theme.space4) {
-                if let ui = UIImage(data: data) {
-                    Image(uiImage: ui)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxHeight: 260)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.innerRadius))
+            List {
+                Section {
+                    if let ui = UIImage(data: data) {
+                        Image(uiImage: ui)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+
+                    StatRow(label: "Size",
+                            value: ByteCountFormatter.string(fromByteCount: Int64(data.count),
+                                                             countStyle: .file) + " PNG")
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)) PNG")
-                        .font(Theme.mono(11)).foregroundStyle(Theme.textTertiary)
+                Section {
+                    Button {
+                        Task { await savePhotos() }
+                    } label: {
+                        Label("Save to Photos", systemImage: "photo.on.rectangle")
+                    }
+                    Button {
+                        saveWorkshop()
+                    } label: {
+                        Label("Save into Workshop", systemImage: "folder.badge.plus")
+                    }
+                    Button {
+                        isSharing = true
+                    } label: {
+                        Label("Share…", systemImage: "square.and.arrow.up")
+                    }
                 }
-
-                Button("Save to Photos") { Task { await savePhotos() } }
-                    .buttonStyle(PrimaryButtonStyle())
-
-                Button("Save into Workshop") { saveWorkshop() }
-                    .buttonStyle(SecondaryButtonStyle())
-
-                Button("Share…") { isSharing = true }
-                    .buttonStyle(SecondaryButtonStyle())
 
                 if let message {
-                    Text(message)
-                        .font(.system(size: 12))
-                        .foregroundStyle(isError ? Theme.danger : Theme.success)
+                    Section {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(isError ? Theme.danger : Theme.success)
+                    }
                 }
 
-                Disclaimer(text: "iOS does not expose a wallpaper API. Saving to Photos is the "
-                           + "supported path: the system performs the actual change from there.")
-                Spacer()
+                Section {
+                    Disclaimer(
+                        text: "iOS does not expose a wallpaper API. Saving to Photos is the supported path: the system performs the actual change from there."
+                    )
+                    .listRowBackground(Color.clear)
+                }
             }
-            .padding(Theme.space4)
-            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Export")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -161,7 +173,6 @@ struct ExportSheet: View {
                 ShareSheet(items: [data, baseName])
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     @MainActor

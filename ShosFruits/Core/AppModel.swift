@@ -7,6 +7,11 @@ import SwiftUI
 @MainActor
 @Observable
 final class AppModel {
+    /// Process-wide reference so `Theme.accent` can resolve the tint without
+    /// SwiftUI environment access (toolbar items, context menus, alerts).
+    /// Set in the app's init; never read before that.
+    static private(set) var shared: AppModel?
+
     var settings: Settings
     var library: LibraryIndex
     var device: DeviceSnapshot
@@ -18,6 +23,7 @@ final class AppModel {
     private let monitor: DiagnosticsMonitor
 
     init() {
+        Self.shared = self
         let storage = WorkshopStorage()
         self.storage = storage
         self.settings = Settings.load()
@@ -103,11 +109,13 @@ struct Settings: Codable, Equatable {
             }
         }
         var color: Color {
+            // System colours, not custom hex: the tint then matches the
+            // brightness and contrast of every other app on the device.
             switch self {
-            case .lime: Color(hex: 0xB6F09C)
-            case .cyan: Color(hex: 0x7FD1E8)
-            case .violet: Color(hex: 0xC0A6F5)
-            case .amber: Color(hex: 0xFFC46B)
+            case .lime: Color(uiColor: .systemGreen)
+            case .cyan: Color(uiColor: .systemTeal)
+            case .violet: Color(uiColor: .systemPurple)
+            case .amber: Color(uiColor: .systemOrange)
             }
         }
     }
@@ -188,5 +196,20 @@ struct LibraryItem: Codable, Identifiable, Hashable {
 
     var sizeLabel: String {
         ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
+    }
+}
+
+/// Hex colour init used by persisted settings and the wallpaper palettes.
+/// Kept beside the model that stores those values, not in Theme, so the
+/// Canvas-based artwork keeps its fixed palette while the UI goes native.
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: 1
+        )
     }
 }
