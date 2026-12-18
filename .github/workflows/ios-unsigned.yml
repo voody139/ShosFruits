@@ -1,8 +1,16 @@
 name: iOS build (unsigned)
 
-# This workflow needs NO secrets and NO Apple account. It answers one question:
-# does the project compile for a real device? The artifact is an unsigned
-# ShosFruits.app you can sign on your own machine or device.
+# No secrets, no Apple account. Answers two questions:
+#   1. does the project compile for a real device?
+#   2. give me an .ipa-shaped container I can sign later, on my own machine.
+#
+# An unsigned build cannot produce an installable .ipa — a .ipa is a signed
+# envelope. What this job produces instead is:
+#   ShosFruits-unsigned.ipa   <- Payload/ShosFruits.app inside a .ipa, unsigned
+#   ShosFruits-unsigned.zip   <- the bare .app, for inspection
+#
+# The .ipa file has the right structure and, once you run codesign on the .app
+# and re-zip it, it installs. SIGNING.md → "Sign later yourself" has the commands.
 
 on:
   push:
@@ -30,21 +38,23 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
-          swift --version || true
 
       - name: Structural checks
         run: bash scripts/verify.sh
 
-      - name: Regenerate project
+      - name: Generate project
         run: python3 scripts/gen_project.py
 
       - name: Build for generic iOS device
         run: |
           set -o pipefail
+          # Release, not Debug: a Debug build embeds ShosFruits.debug.dylib and
+          # __preview.dylib, and every nested binary needs its own signature.
+          # Release has none of them, which matters if this .app is signed later.
           xcodebuild build \
             -project ShosFruits.xcodeproj \
             -scheme ShosFruits \
-            -configuration Debug \
+            -configuration Release \
             -destination "generic/platform=iOS" \
             -derivedDataPath build \
             -resultBundlePath build/result.xcresult \
@@ -53,32 +63,52 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
             ONLY_ACTIVE_ARCH=NO \
+            ENABLE_ON_DEMAND_RESOURCES=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=NO
 
-      - name: Package the .app
+      - name: Package
         run: |
           set -euo pipefail
-          APP="build/Build/Products/Debug-iphoneos/ShosFruits.app"
+          APP="build/Build/Products/Release-iphoneos/ShosFruits.app"
           test -d "$APP" || { echo "::error::No .app produced"; exit 1; }
 
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+
+          # 1. A .ipa-shaped archive: Payload/ShosFruits.app. Unsigned, so iOS
+          #    will refuse it until it is signed, but the layout is correct and
+          #    some analysis tools and resign scripts accept exactly this.
+          ( cd out && zip -qry "../unsigned/ShosFruits-unsigned.ipa" Payload )
+
+          # 2. The bare bundle, for inspection and for manual signing.
           mkdir -p unsigned
-          ditto -c -k --sequesterRsrc --keepParent "$APP" unsigned/ShosFruits-unsigned.zip
+          ( cd out/Payload && zip -qry "../../unsigned/ShosFruits-unsigned.zip" ShosFruits.app )
 
-          # The widget extension must be inside the .app; fail loudly if not.
-          test -d "$APP/PlugIns/ShosFruitsWidget.appex" \
-            || echo "::warning::widget extension missing from the bundle"
-
-          echo "### Bundle contents" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Unsigned build" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "These files are **unsigned**. iOS will not install them as-is." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo '| file | is it installable |' >> "$GITHUB_STEP_SUMMARY"
+          echo '|---|---|' >> "$GITHUB_STEP_SUMMARY"
+          echo '| `ShosFruits-unsigned.ipa` | no — sign it first, or sign the .app and re-zip |' >> "$GITHUB_STEP_SUMMARY"
+          echo '| `ShosFruits-unsigned.zip` | no — bare .app |' >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Nested code in the bundle (each needs its own signature):" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          find "$APP" -maxdepth 3 -type d | sed "s|$APP|ShosFruits.app|" >> "$GITHUB_STEP_SUMMARY"
+          find "$APP" -type f \( -name '*.dylib' -o -name '*.appex' \) \
+            | sed "s|$APP|ShosFruits.app|" >> "$GITHUB_STEP_SUMMARY" || true
+          find "$APP" -maxdepth 1 -type f -name 'ShosFruits' \
+            | sed "s|$APP|ShosFruits.app| (main binary)|" >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          du -sh unsigned/ShosFruits-unsigned.zip >> "$GITHUB_STEP_SUMMARY"
+          du -sh unsigned/* >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload unsigned app
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: ShosFruits-unsigned
-          path: unsigned/ShosFruits-unsigned.zip
+          path: |
+            unsigned/ShosFruits-unsigned.ipa
+            unsigned/ShosFruits-unsigned.zip
           if-no-files-found: error
           retention-days: 30
 

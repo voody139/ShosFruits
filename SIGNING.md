@@ -15,11 +15,51 @@ to put there. So:
 
 | What you have | What it means | Can it install? |
 |---|---|---|
-| `ShosFruits-unsigned.zip` → `ShosFruits.app` | proof the code compiles | **no** |
-| `ShosFruits-ipa.zip` → `ShosFruits.ipa` | signed bundle | **yes**, on allowed devices |
+| `ShosFruits-unsigned.ipa` | correct `.ipa` layout, **no signature** | no — sign it, then yes |
+| `ShosFruits-unsigned.zip` | bare `.app`, same thing unpacked | **no** |
+| `ShosFruits-ipa` from the *signed* workflow | signed by CI | **yes**, on allowed devices |
 
-The second one comes from the **iOS signed IPA** workflow, which needs your
-certificate. That is what the rest of this file sets up.
+**Yes, you can build first and sign later.** That is exactly what the unsigned
+workflow is for. It now emits `ShosFruits-unsigned.ipa` — the file has the right
+`Payload/ShosFruits.app` structure, it just carries no signature, so iOS refuses
+it until you run `codesign`. See "Sign later yourself" below.
+
+The signed workflow is the same thing done in one step in CI, once the four
+secrets exist.
+
+---
+
+## Sign later yourself (no secrets, no CI signing)
+
+Do this on a **Mac**. `codesign` exists only there.
+
+```bash
+# 1. download ShosFruits-unsigned.ipa from the Actions artifact
+# 2. list your identities
+security find-identity -v -p codesigning
+
+# 3. sign
+./scripts/sign_ipa.sh \
+    ShosFruits-unsigned.ipa \
+    ShosFruits.ipa \
+    "Apple Development: you@example.com (XXXXXXXXXX)" \
+    ShosFruits_App.mobileprovision
+```
+
+The script unzips, embeds the profile, takes the entitlements **from the
+profile** (so they cannot disagree with it), signs every nested binary deepest
+first, signs the app, re-zips with `Payload/` at the root, and verifies.
+
+Then install with Xcode → Window → Devices and Simulators, or Apple Configurator.
+The device must be in the profile.
+
+### Why the build uses Release, not Debug
+
+A Debug build produces `ShosFruits.debug.dylib` and `__preview.dylib` inside the
+bundle. Every one of those is nested code and needs its own signature, and the
+`__preview.dylib` is a SwiftUI preview artefact that has no business shipping.
+Release has no nested dylibs at all — only the main binary and, if enabled, the
+widget extension. That is why the unsigned workflow builds Release.
 
 ---
 
