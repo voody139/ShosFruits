@@ -218,15 +218,22 @@ private struct CellEditorSheet: View {
         LazyVGrid(columns: tintColumns, spacing: 10) {
             ForEach(tints, id: \.self) { tint in
                 Button { draft.tintHex = tint.resolvedHex } label: {
-                    Circle().fill(tint)
-                        .frame(height: 30)
-                        .overlay(Circle().strokeBorder(
-                            draft.tint == tint ? .primary : .clear, lineWidth: 2))
+                    tintSwatch(tint)
                 }
                 .buttonStyle(.plain)
             }
         }
         .listRowBackground(Color.clear)
+    }
+
+    /// Split out so the ternary has an unambiguous type context.
+    private func tintSwatch(_ tint: Color) -> some View {
+        let isSelected = draft.tint == tint
+        let ring: Color = isSelected ? .primary : .clear
+        return Circle()
+            .fill(tint)
+            .frame(height: 30)
+            .overlay(Circle().strokeBorder(ring, lineWidth: 2))
     }
 
     private var tintColumns: [GridItem] {
