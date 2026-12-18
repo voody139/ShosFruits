@@ -156,10 +156,10 @@ struct HomeView: View {
 }
 
 /// Row with a value plus an inline meter, used for storage and battery.
-private struct LabeledRow<Value: View>: View {
+private struct LabeledRow<Meter: View>: View {
     var label: String
     var value: String
-    @ViewBuilder var value: () -> Value
+    @ViewBuilder var meter: () -> Meter
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -168,7 +168,7 @@ private struct LabeledRow<Value: View>: View {
                 Spacer()
                 Text(value).font(.body.monospacedDigit())
             }
-            self.value()
+            meter()
         }
     }
 }

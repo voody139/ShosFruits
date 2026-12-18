@@ -38,19 +38,10 @@ struct IconStudioView: View {
                 Toggle("Show labels", isOn: $design.showLabels)
             }
 
-            Section("Cells") {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
-                                         count: 6), spacing: 8) {
-                    ForEach(design.cells) { cell in
-                        Button { editingCell = cell } label: {
-                            IconTileView(cell: cell, style: design.style,
-                                         cornerRadius: 10, side: 42)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.vertical, 4)
-                .listRowBackground(Color.clear)
+            Section {
+                cellGrid
+            } header: {
+                Text("Cells")
             } footer: {
                 Text("Tap a tile to change its symbol, label or tint.")
             }
@@ -103,19 +94,36 @@ struct IconStudioView: View {
 
     private func slider(_ title: String, value: Binding<Double>,
                         range: ClosedRange<Double>, integer: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let shown = integer
+            ? "\(Int(value.wrappedValue))"
+            : String(format: "%.0f", value.wrappedValue)
+        return VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(title).foregroundStyle(.secondary)
                 Spacer()
-                Text(integer
-                     ? "\(Int(value.wrappedValue))"
-                     : String(format: "%.0f", value.wrappedValue))
+                Text(shown)
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.tertiary)
             }
             Slider(value: value, in: range)
         }
         .padding(.vertical, 2)
+    }
+
+    /// Split out of `body`: the compiler needs the type-checker's budget for the
+    /// rest of the screen, and this grid is self-contained.
+    private var cellGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
+                                 count: 6), spacing: 8) {
+            ForEach(design.cells) { cell in
+                Button { editingCell = cell } label: {
+                    IconTileView(cell: cell, style: design.style,
+                                 cornerRadius: 10, side: 42)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     @MainActor
@@ -239,7 +247,10 @@ private extension UIColor {
     var rgbaHex: UInt32 {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         getRed(&r, green: &g, blue: &b, alpha: &a)
-        let c = { CGFloat(min(max($0, 0), 1)) * 255 }
-        return (UInt32(c(r)) << 16) | (UInt32(c(g)) << 8) | UInt32(c(b))
+        func channel(_ v: CGFloat) -> UInt32 {
+            let clamped = CGFloat(min(max(v, 0), 1)) * 255
+            return UInt32(clamped)
+        }
+        return (channel(r) << 16) | (channel(g) << 8) | channel(b)
     }
 }

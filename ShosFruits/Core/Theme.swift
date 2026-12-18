@@ -23,7 +23,8 @@ enum Theme {
     static let backgroundSecondary = Color(uiColor: .secondarySystemGroupedBackground)
 
     /// Accent. Resolved by the user's theme setting, so it follows the app and
-    /// never fights the system tint.
+    /// never fights the system tint. Main-actor isolated because AppModel is.
+    @MainActor
     static var accent: Color {
         AppModel.shared?.settings.accent.color ?? .blue
     }
